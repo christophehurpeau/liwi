@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [15.3.0](https://github.com/christophehurpeau/liwi/compare/v15.2.0...v15.3.0) (2026-12-05)
+
+### Features
+
+* **deps:** update dependency mongodb to ^7.8.0 ([#780](https://github.com/christophehurpeau/liwi/issues/780))
+* **deps:** update dependency mongodb to ^7.9.0 ([#792](https://github.com/christophehurpeau/liwi/issues/792))
+* **deps:** update dependency ws to ^8.23.0 ([#793](https://github.com/christophehurpeau/liwi/issues/793))
+
+### Bug Fixes
+
+* **deps:** update cross-spawn to 7.1.2 and minimatch to 11.0.10 ([#807](https://github.com/christophehurpeau/liwi/issues/807))
+* **deps:** update dependency mingo to ~7.2.8 ([#809](https://github.com/christophehurpeau/liwi/issues/809))
+* **deps:** update dependency mongodb to ^7.9.1 ([#796](https://github.com/christophehurpeau/liwi/issues/796))
+* **deps:** update dependency router-segments to v12.2.2 ([#782](https://github.com/christophehurpeau/liwi/issues/782))
+* **deps:** update dependency utf-8-validate to ^6.1.0 ([#797](https://github.com/christophehurpeau/liwi/issues/797))
+* **deps:** update dependency ws to ^8.22.1 ([#777](https://github.com/christophehurpeau/liwi/issues/777))
+* **deps:** update dependency ws to ^8.22.2 ([#786](https://github.com/christophehurpeau/liwi/issues/786))
+* **deps:** update dependency ws to ^8.23.1 ([#800](https://github.com/christophehurpeau/liwi/issues/800))
+
 ## [15.2.0](https://github.com/christophehurpeau/liwi/compare/v15.1.0...v15.2.0) (2026-11-03)
 
 ### Features

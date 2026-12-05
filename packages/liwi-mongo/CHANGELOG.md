@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [15.3.0](https://github.com/christophehurpeau/liwi/compare/v15.2.0...v15.3.0) (2026-12-05)
+
+### Features
+
+* **deps:** update dependency mongodb to ^7.8.0 ([#780](https://github.com/christophehurpeau/liwi/issues/780))
+* **deps:** update dependency mongodb to ^7.9.0 ([#792](https://github.com/christophehurpeau/liwi/issues/792))
+
+### Bug Fixes
+
+* **deps:** update dependency mingo to ~7.2.8 ([#809](https://github.com/christophehurpeau/liwi/issues/809))
+* **deps:** update dependency mongodb to ^7.9.1 ([#796](https://github.com/christophehurpeau/liwi/issues/796))
+
 ## [15.2.0](https://github.com/christophehurpeau/liwi/compare/v15.1.0...v15.2.0) (2026-11-03)
 
 ### Bug Fixes

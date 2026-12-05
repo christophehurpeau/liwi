@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [15.3.0](https://github.com/christophehurpeau/liwi/compare/v15.2.0...v15.3.0) (2026-12-05)
+
+### Features
+
+* **deps:** update dependency ws to ^8.23.0 ([#793](https://github.com/christophehurpeau/liwi/issues/793))
+
+### Bug Fixes
+
+* **deps:** update dependency utf-8-validate to ^6.1.0 ([#797](https://github.com/christophehurpeau/liwi/issues/797))
+* **deps:** update dependency ws to ^8.22.1 ([#777](https://github.com/christophehurpeau/liwi/issues/777))
+* **deps:** update dependency ws to ^8.22.2 ([#786](https://github.com/christophehurpeau/liwi/issues/786))
+* **deps:** update dependency ws to ^8.23.1 ([#800](https://github.com/christophehurpeau/liwi/issues/800))
+
+Version bump for dependency: liwi-resources-websocket-client-node
+
+
 ## [15.2.0](https://github.com/christophehurpeau/liwi/compare/v15.1.0...v15.2.0) (2026-11-03)
 
 Version bump for dependency: liwi-resources-server
