@@ -51,7 +51,7 @@
   "dependencies": {
     "liwi-resources-client": "workspace:*",
     "liwi-store": "workspace:*",
-    "mingo": "~7.2.7",
+    "mingo": "~7.2.8",
     "nightingale-logger": "^18.2.0"
   },
   "devDependencies": {
