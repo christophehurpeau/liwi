@@ -320,10 +320,9 @@ export declare type NestedPaths<
           }
     ? []
     : Type extends readonly (infer ArrayType)[]
-      ?
-          | NestedPaths<ArrayType, [...Depth, 1]>
-          | [number, ...NestedPaths<ArrayType, [...Depth, 1]>]
-          | [number]
+      ? | NestedPaths<ArrayType, [...Depth, 1]>
+        | [number, ...NestedPaths<ArrayType, [...Depth, 1]>]
+        | [number]
       : Type extends Map<string, any>
         ? [string]
         : Type extends object
@@ -337,9 +336,8 @@ export declare type NestedPaths<
                       ? [Key]
                       : ArrayType extends Type
                         ? [Key]
-                        :
-                            | [Key, ...NestedPaths<Type[Key], [...Depth, 1]>]
-                            | [Key]
+                        : | [Key, ...NestedPaths<Type[Key], [...Depth, 1]>]
+                          | [Key]
                     : [Key, ...NestedPaths<Type[Key], [...Depth, 1]>] | [Key];
             }[Extract<keyof Type, string>]
           : [];
