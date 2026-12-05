@@ -209,8 +209,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-subscribe-store
       mingo:
-        specifier: ~7.2.7
-        version: 7.2.7
+        specifier: ~7.2.8
+        version: 7.2.8
       mongodb:
         specifier: ^7.9.1
         version: 7.9.1
@@ -580,8 +580,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-store
       mingo:
-        specifier: ~7.2.7
-        version: 7.2.7
+        specifier: ~7.2.8
+        version: 7.2.8
       nightingale-logger:
         specifier: ^18.2.0
         version: 18.2.0
@@ -3062,8 +3062,8 @@ packages:
     resolution: {integrity: sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A==}
     engines: {node: '>=18'}
 
-  mingo@7.2.7:
-    resolution: {integrity: sha512-4IRY2mkJlAv/RmnLrXJyP01T6JW9tmD8NmOC7ANgTUW6B1AU8enDySHWREdMvY2yBv0xuQ1hzA1d4fEHYgDoXw==}
+  mingo@7.2.8:
+    resolution: {integrity: sha512-b17UoITSl4aT6/6EYHFwX4V3ljbWaEwb2hg7cWFQSZn2oW/V/eJCzmZUKbWZsSEMoxKfa/r/Q5x7nZE9L59iQA==}
 
   minimatch@11.0.10:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
@@ -5992,7 +5992,7 @@ snapshots:
     dependencies:
       mime-db: 1.54.0
 
-  mingo@7.2.7: {}
+  mingo@7.2.8: {}
 
   minimatch@11.0.10:
     dependencies:
