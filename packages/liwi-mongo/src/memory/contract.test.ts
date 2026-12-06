@@ -668,6 +668,25 @@ for (const backend of backends) {
           assert.ok(isMongoIndexPlanEmpty(await changed.planIndexes()));
         });
 
+        it("tells whether every named index exists", async () => {
+          const store = createStore();
+          const collection = await getCollection(store);
+
+          assert.equal(
+            await getServerErrorCode(collection.indexExists("label_1")),
+            26,
+          );
+          await store.insertOne({ _id: "1", label: "a", done: false });
+          await collection.createIndex({ label: 1 }, undefined, undefined);
+
+          assert.equal(await collection.indexExists("label_1"), true);
+          assert.equal(await collection.indexExists(["_id_", "label_1"]), true);
+          assert.equal(
+            await collection.indexExists(["label_1", "missing_1"]),
+            false,
+          );
+        });
+
         it("answers mongod's error codes for a missing index or collection", async () => {
           const store = createStore();
           const collection = await getCollection(store);
