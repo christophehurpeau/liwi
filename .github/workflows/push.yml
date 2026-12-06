@@ -107,5 +107,8 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      - name: E2E testing prepare
+        run: pnpm --dir @todo-example/vite run test:e2e:prepare
+
       - name: E2E testing
         run: pnpm --dir @todo-example/vite run test:e2e
