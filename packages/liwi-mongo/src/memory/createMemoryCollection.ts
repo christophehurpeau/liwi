@@ -375,6 +375,12 @@ export const createMemoryCollection = ({
     ) => settle(() => createIndexes([{ ...options, key }])[0]!),
     listIndexes: () => createMemoryCursor(listIndexes),
     indexes: () => settle(listIndexes),
+    indexExists: (names: string | readonly string[]) =>
+      settle(() => {
+        const existing = new Set(listIndexes().map(({ name }) => name));
+        const wanted = typeof names === "string" ? [names] : names;
+        return wanted.every((name) => existing.has(name));
+      }),
     dropIndex: (name: string) =>
       settle(() => {
         assertExists();
