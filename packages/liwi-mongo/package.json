@@ -55,7 +55,7 @@
     "liwi-store": "workspace:*",
     "liwi-subscribe-store": "workspace:*",
     "mingo": "~7.2.8",
-    "mongodb": "^7.9.1",
+    "mongodb": "^7.10.0",
     "nightingale-logger": "^18.2.0"
   },
   "devDependencies": {
