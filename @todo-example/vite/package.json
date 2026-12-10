@@ -57,7 +57,7 @@
     "mongodb-memory-server-core": "11.4.0",
     "playwright": "1.65.2",
     "springbokjs-daemon": "10.1.0",
-    "tsrs": "7.1.0-beta.tsrs9",
+    "tsrs": "7.1.0-rc.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.1"
   },
