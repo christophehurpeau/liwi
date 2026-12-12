@@ -162,8 +162,8 @@ importers:
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.2(@types/node@24.10.1)(esbuild@0.28.2)(yaml@2.9.1))
       mongodb-memory-server-core:
-        specifier: 11.4.0
-        version: 11.4.0
+        specifier: 11.5.0
+        version: 11.5.0
       playwright:
         specifier: 1.65.2
         version: 1.65.2
@@ -225,8 +225,8 @@ importers:
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
       mongodb-memory-server-core:
-        specifier: 11.4.0
-        version: 11.4.0
+        specifier: 11.5.0
+        version: 11.5.0
       tsrs:
         specifier: 7.1.0-beta.tsrs9
         version: 7.1.0-beta.tsrs9
@@ -3076,8 +3076,8 @@ packages:
     resolution: {integrity: sha512-ZoS07RoFqpKYQwAk59qmrx8+jJHNHU30UjlU96QktiGn1ltvDr+vCznLX5DiUBLEpMAHatHNWV1nM/74ul66kA==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server-core@11.4.0:
-    resolution: {integrity: sha512-I4pmBybIQeTzeIfVO/CGyrgqVMZM/rBeYSvVgJTcYD9W+AUj4G8vNHvTPyX89/qI1ip1GiQoaqZxySylRbBHxQ==}
+  mongodb-memory-server-core@11.5.0:
+    resolution: {integrity: sha512-pxZhfIe5mLdQM4Jfo2LLd98vgYftI4g+lfjPmpFjz1cb2F8rMdlQNWSJkrqnMltU25FaLuMqIps0x22AincK2A==}
     engines: {node: '>=20.19.0'}
 
   mongodb@7.5.0:
@@ -6006,7 +6006,7 @@ snapshots:
       '@types/whatwg-url': 13.0.0
       whatwg-url: 14.2.0
 
-  mongodb-memory-server-core@11.4.0:
+  mongodb-memory-server-core@11.5.0:
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
