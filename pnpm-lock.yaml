@@ -15,8 +15,8 @@ importers:
         specifier: 69.2.0
         version: 69.2.0(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(typescript@7.0.2))(@typescript-eslint/utils@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0)(typescript@7.0.2)
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@pob/root':
         specifier: 29.0.0
         version: 29.0.0
@@ -43,8 +43,8 @@ importers:
         version: link:../../packages/liwi-resources-client
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -80,8 +80,8 @@ importers:
         version: 13.0.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -183,8 +183,8 @@ importers:
   packages/extended-json:
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
@@ -219,8 +219,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -241,8 +241,8 @@ importers:
         version: link:../liwi-mongo
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -263,8 +263,8 @@ importers:
         version: link:../liwi-store
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -291,8 +291,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -319,8 +319,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/backo2':
         specifier: 1.0.4
         version: 1.0.4
@@ -344,8 +344,8 @@ importers:
         version: link:../liwi-resources-client
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -369,8 +369,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -397,8 +397,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -419,8 +419,8 @@ importers:
         version: link:../liwi-resources-server
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -447,8 +447,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/backo2':
         specifier: 1.0.4
         version: 1.0.4
@@ -475,8 +475,8 @@ importers:
         version: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.1.0)
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
@@ -509,8 +509,8 @@ importers:
         version: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.1.0)
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
@@ -540,8 +540,8 @@ importers:
   packages/liwi-store:
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -559,8 +559,8 @@ importers:
         version: link:../liwi-store
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -587,8 +587,8 @@ importers:
         version: 18.2.0
     devDependencies:
       '@pob/rollup-esbuild':
-        specifier: 12.2.0
-        version: 12.2.0(@typescript/typescript6@6.0.2)
+        specifier: 12.3.0
+        version: 12.3.0(@typescript/typescript6@6.0.2)
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
@@ -1267,8 +1267,8 @@ packages:
       typescript:
         optional: true
 
-  '@pob/rollup-esbuild@12.2.0':
-    resolution: {integrity: sha512-UGWME+5lBqpS5hfmrLnJhiFC0a6F/dXwKJJq3C82Kzks9ki+IRXptGakpnBW4qeDTIap1dnOmWwS55MyFDTyqA==}
+  '@pob/rollup-esbuild@12.3.0':
+    resolution: {integrity: sha512-f2gcMx+vmqZtfI/FOnlbgi4qTTw9B81xkJLi7eoQIyXxnt5vAC77yN7uA+KkJEkmVhUoYVjMOjjYxPbhnxhf6A==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
     hasBin: true
     peerDependencies:
@@ -1400,20 +1400,20 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@rollup/plugin-node-resolve@16.0.3':
-    resolution: {integrity: sha512-lUYM3UBGuM93CnMPG1YocWu7X802BrNF3jW2zny5gQyLQgRFJhV1Sq0Zi74+dh/6NBx1DxFC4b4GXg9wUCG5Qg==}
+  '@rollup/plugin-node-resolve@16.1.0':
+    resolution: {integrity: sha512-5/xBzTRevUxt3oWxHfRHYwjBAy+vzGascjYEi0y0BfpBAKjMM2FWOf6GIvoLg5mMdtJqxgDUINAnoUv2goxxLA==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^2.78.0||^3.0.0||^4.0.0
+      rollup: ^2.78.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
 
-  '@rollup/plugin-replace@6.0.3':
-    resolution: {integrity: sha512-J4RZarRvQAm5IF0/LwUUg+obsm+xZhYnbMXmXROyoSE1ATJe3oXSb9L5MMppdxP2ylNSjv6zFBwKYjcKMucVfA==}
+  '@rollup/plugin-replace@6.1.0':
+    resolution: {integrity: sha512-u9ZL8+PvVzmxNooC718/aVLgjfO6tNFvkeyN22WALuvhLZfjlhG98dd9adKpUkQ3mWkxzZT2g8irRwf2Mk9dhA==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -1427,11 +1427,11 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/pluginutils@5.4.0':
-    resolution: {integrity: sha512-MfPp06CjRLfXQ3wY0R8vJDYBy/MvVcc9OulEfR0B8Iv9ko+GCNaRZ+EpJYFl27LhKsZK0o420sYCRHCjfCgeUg==}
+  '@rollup/pluginutils@5.6.1':
+    resolution: {integrity: sha512-UlITTvTz384lAedpWucinI8jncqZ8tTf4CqupMVwu5NAoLYkugx4qQuw6WhST2gYKjg5UKiklmg32imWF2bX8Q==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -2188,10 +2188,6 @@ packages:
     resolution: {integrity: sha512-1R4kiYKXGViqEN0CnoDrXc1StD9niAwu+j2dukWzrD4bJgsD4lDmEp0CRbc6E/vYJIfTHwPmwyaKtVSudICdPA==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
-
-  bson@7.3.3:
-    resolution: {integrity: sha512-oz3LwE3qGEhTCSyhzQRLY3Bj1NLOsjFMf6tcmY5J8M+3R7EVcmoBfSHWvjUK3yXCLDUsGpIuB3aQL4nDZ1EV/g==}
-    engines: {node: '>=20.19.0'}
 
   bson@7.3.4:
     resolution: {integrity: sha512-eb33j2Ha6xgygjJ8bhI3sYaI9cLAbSaopZLRJQ5/rxk32XyBSoVVcbeHIzVGJx1SyQpyyoElkoEZgQrg+RVVoA==}
@@ -4237,11 +4233,11 @@ snapshots:
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@pob/rollup-esbuild@12.2.0(@typescript/typescript6@6.0.2)':
+  '@pob/rollup-esbuild@12.3.0(@typescript/typescript6@6.0.2)':
     dependencies:
       '@pob/rollup': 8.11.0
-      '@rollup/plugin-node-resolve': 16.0.3(rollup@4.70.2)
-      '@rollup/plugin-replace': 6.0.3(rollup@4.70.2)
+      '@rollup/plugin-node-resolve': 16.1.0(rollup@4.70.2)
+      '@rollup/plugin-replace': 6.1.0(rollup@4.70.2)
       '@rollup/plugin-run': 3.2.0(rollup@4.70.2)
       esbuild: 0.28.2
       rollup: 4.70.2
@@ -4341,9 +4337,9 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@rollup/plugin-node-resolve@16.0.3(rollup@4.70.2)':
+  '@rollup/plugin-node-resolve@16.1.0(rollup@4.70.2)':
     dependencies:
-      '@rollup/pluginutils': 5.4.0(rollup@4.70.2)
+      '@rollup/pluginutils': 5.6.1(rollup@4.70.2)
       '@types/resolve': 1.20.2
       deepmerge: 4.3.1
       is-module: 1.0.0
@@ -4351,9 +4347,9 @@ snapshots:
     optionalDependencies:
       rollup: 4.70.2
 
-  '@rollup/plugin-replace@6.0.3(rollup@4.70.2)':
+  '@rollup/plugin-replace@6.1.0(rollup@4.70.2)':
     dependencies:
-      '@rollup/pluginutils': 5.4.0(rollup@4.70.2)
+      '@rollup/pluginutils': 5.6.1(rollup@4.70.2)
       magic-string: 0.30.21
     optionalDependencies:
       rollup: 4.70.2
@@ -4364,7 +4360,7 @@ snapshots:
     optionalDependencies:
       rollup: 4.70.2
 
-  '@rollup/pluginutils@5.4.0(rollup@4.70.2)':
+  '@rollup/pluginutils@5.6.1(rollup@4.70.2)':
     dependencies:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
@@ -4948,8 +4944,6 @@ snapshots:
       electron-to-chromium: 1.5.451
       node-releases: 2.0.58
       update-browserslist-db: 1.3.4(browserslist@4.29.3)
-
-  bson@7.3.3: {}
 
   bson@7.3.4: {}
 
@@ -5836,7 +5830,7 @@ snapshots:
   mongodb@7.5.0:
     dependencies:
       '@mongodb-js/saslprep': 1.5.5
-      bson: 7.3.3
+      bson: 7.3.4
       mongodb-connection-string-url: 7.0.2
 
   mrmime@2.0.1: {}
