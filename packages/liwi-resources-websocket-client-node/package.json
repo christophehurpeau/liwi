@@ -53,10 +53,10 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@pob/rollup-esbuild": "12.2.0",
+    "@pob/rollup-esbuild": "12.4.0",
     "@types/ws": "8.18.2",
     "@typescript/native": "npm:typescript@7.0.2",
-    "tsrs": "7.1.0-rc.2",
+    "tsrs": "7.1.0-rc.5",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "engines": {
