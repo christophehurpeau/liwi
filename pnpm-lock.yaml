@@ -86,8 +86,8 @@ importers:
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
       alp-rollup-plugin-config:
-        specifier: 4.1.1
-        version: 4.1.1(rollup@4.70.2)
+        specifier: 4.2.0
+        version: 4.2.0(rollup@4.70.2)
       tsrs:
         specifier: 7.1.0-rc.5
         version: 7.1.0-rc.5
@@ -2095,9 +2095,9 @@ packages:
       router-segments:
         optional: true
 
-  alp-rollup-plugin-config@4.1.1:
-    resolution: {integrity: sha512-NybXV+NEXxlL5gYT3IJNtBfcGVhfmU9V6AODlIopnz9LW/aTZxs18W0hQ/dwfz5hufs9OM1b+6Uv361P2I/+cQ==}
-    engines: {node: '>=22.18.0'}
+  alp-rollup-plugin-config@4.2.0:
+    resolution: {integrity: sha512-Ct9O3mq2njlaDnQmCTMVQ2Vi1y7yzmk//SBiUmPuw8g3Ed/cZJOqcajaw5c5EfVfo01SqnqYilojAkXrqIUAHg==}
+    engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
     peerDependencies:
       rollup: ^2.64.0 || ^3.0.0 || ^4.0.0
 
@@ -2105,8 +2105,8 @@ packages:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
 
-  argparse@2.0.1:
-    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
+  argparse@3.0.4:
+    resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
 
   argue-cli@3.2.0:
     resolution: {integrity: sha512-VipTB0gXgGIFO2Rg9yEVN5wLt2AurJcZqDbgmYSwPwsykhLrQhs240/bfceev4w68lI8JshoOJIk9uW7tFzROw==}
@@ -2807,8 +2807,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  js-yaml@5.4.2:
-    resolution: {integrity: sha512-m+aqu+LwO1O6sIopafj8HUVl5aawITwZQe/yHpMCKjaWBaA/d07B/QdMb3529REftiU+RMMHL3Vlsw3hON7vWg==}
+  js-yaml@5.6.0:
+    resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
     hasBin: true
 
   jsdoc-type-pratt-parser@9.4.0:
@@ -4863,14 +4863,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  alp-rollup-plugin-config@4.1.1(rollup@4.70.2):
+  alp-rollup-plugin-config@4.2.0(rollup@4.70.2):
     dependencies:
-      js-yaml: 5.4.2
+      js-yaml: 5.6.0
       rollup: 4.70.2
 
   ansi-styles@6.2.3: {}
 
-  argparse@2.0.1: {}
+  argparse@3.0.4: {}
 
   argue-cli@3.2.0: {}
 
@@ -5230,7 +5230,7 @@ snapshots:
       globals: 15.15.0
       globrex: 0.1.2
       ignore: 5.3.2
-      js-yaml: 5.4.2
+      js-yaml: 5.6.0
       semver: 7.8.6
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
@@ -5607,9 +5607,9 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  js-yaml@5.4.2:
+  js-yaml@5.6.0:
     dependencies:
-      argparse: 2.0.1
+      argparse: 3.0.4
 
   jsdoc-type-pratt-parser@9.4.0:
     dependencies:
