@@ -212,8 +212,8 @@ importers:
         specifier: ~7.2.8
         version: 7.2.8
       mongodb:
-        specifier: ^7.10.0
-        version: 7.10.0
+        specifier: ^7.10.1
+        version: 7.10.1
       nightingale-logger:
         specifier: ^18.2.0
         version: 18.2.0
@@ -3005,8 +3005,8 @@ packages:
     resolution: {integrity: sha512-pxZhfIe5mLdQM4Jfo2LLd98vgYftI4g+lfjPmpFjz1cb2F8rMdlQNWSJkrqnMltU25FaLuMqIps0x22AincK2A==}
     engines: {node: '>=20.19.0'}
 
-  mongodb@7.10.0:
-    resolution: {integrity: sha512-BQuCo2KC+3iqWKYDJNMX3m/v5brHryW8HFzNLhZ0JVhfAxmAYd9n7bnFrbUj01vhQB6jc3EibillgxioT9ruxw==}
+  mongodb@7.10.1:
+    resolution: {integrity: sha512-U6YbQgk4cW3Rj0JfCK/aIqIYeJiQufvj4IsLPrNY4jNyBCbxkSkkiv+Jy5sEY6lx1iWSgKAbr2yS2EL1gTWOPg==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@aws-sdk/credential-providers': ^3.806.0
@@ -5806,7 +5806,7 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb@7.10.0:
+  mongodb@7.10.1:
     dependencies:
       '@mongodb-js/saslprep': 1.5.5
       bson: 7.3.4
