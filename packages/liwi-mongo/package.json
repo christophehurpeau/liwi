@@ -41,7 +41,7 @@
   "scripts": {
     "build": "pnpm run clean:build && rollup --config rollup.config.mjs && pnpm run build:definitions",
     "build:definitions": "tsrs -p tsconfig.json",
-    "clean": "yarn clean:build",
+    "clean": "pnpm run clean:build",
     "clean:build": "pob-esbuild-clean-out dist",
     "lint": "pnpm run lint:oxlint && pnpm run lint:eslint",
     "lint:eslint": "pnpm --dir '../..' exec eslint --quiet 'packages/liwi-mongo'",
@@ -49,7 +49,7 @@
     "test:integration": "LIWI_MONGO_INTEGRATION=1 TZ=UTC node --test 'src/**/*.integration.test.ts' src/memory/contract.test.ts",
     "tsc": "tsrs",
     "tsc:go": "tsc",
-    "watch": "yarn clean:build && rollup --config rollup.config.mjs --watch"
+    "watch": "pnpm run clean:build && rollup --config rollup.config.mjs --watch"
   },
   "dependencies": {
     "liwi-store": "workspace:*",
