@@ -1,6 +1,6 @@
 {
   "name": "liwi-mongo-example",
-  "version": "15.3.1",
+  "version": "15.4.0",
   "private": true,
   "description": "minimal liwi-mongo usage example",
   "homepage": "https://github.com/christophehurpeau/liwi",

@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [15.4.0](https://github.com/christophehurpeau/liwi/compare/v15.3.1...v15.4.0) (2026-12-25)
+
+### Features
+
+* **liwi-mongo:** support indexExists in the in-memory client ([#813](https://github.com/christophehurpeau/liwi/issues/813))
+
+### Bug Fixes
+
+* **deps:** refresh koa ([#839](https://github.com/christophehurpeau/liwi/issues/839))
+* **deps:** refresh parse5 ([#838](https://github.com/christophehurpeau/liwi/issues/838))
+* **deps:** update dependency ws to ^8.23.4 ([#836](https://github.com/christophehurpeau/liwi/issues/836))
+
 ## [15.3.1](https://github.com/christophehurpeau/liwi/compare/v15.3.0...v15.3.1) (2026-12-20)
 
 ### Bug Fixes
