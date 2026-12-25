@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** update @pob/root to 30.0.0 ([#842](https://github.com/christophehurpeau/liwi/issues/842))
+
+### Features
+
+* **deps:** update dependency nightingale-app-console to v18.3.0 ([#841](https://github.com/christophehurpeau/liwi/issues/841))
+* **deps:** update nightingale-logger to ^19.0.0 ([#846](https://github.com/christophehurpeau/liwi/issues/846))
+
+### Miscellaneous Chores
+
+* **deps:** update @pob/root to 30.0.0 ([#842](https://github.com/christophehurpeau/liwi/issues/842))
+
 ## [15.4.0](https://github.com/christophehurpeau/liwi/compare/v15.3.1...v15.4.0) (2026-12-25)
 
 ### Features

@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** update @pob/root to 30.0.0 ([#842](https://github.com/christophehurpeau/liwi/issues/842))
+
+### Features
+
+* **deps:** update dependency nightingale-app-console to v18.3.0 ([#841](https://github.com/christophehurpeau/liwi/issues/841))
+
+### Miscellaneous Chores
+
+* **deps:** update @pob/root to 30.0.0 ([#842](https://github.com/christophehurpeau/liwi/issues/842))
+
+Version bump for dependency: @todo-example/modules
+Version bump for dependency: liwi-resources-client
+Version bump for dependency: liwi-resources-void-client
+Version bump for dependency: liwi-resources-websocket-client
+Version bump for dependency: react-liwi
+
+
 ## [15.4.0](https://github.com/christophehurpeau/liwi/compare/v15.3.1...v15.4.0) (2026-12-25)
 
 Version bump for dependency: @todo-example/modules
