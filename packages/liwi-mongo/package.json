@@ -48,7 +48,6 @@
     "lint:oxlint": "pnpm --dir '../..' exec oxlint --quiet 'packages/liwi-mongo'",
     "test:integration": "LIWI_MONGO_INTEGRATION=1 TZ=UTC node --test 'src/**/*.integration.test.ts' src/memory/contract.test.ts",
     "tsc": "tsrs",
-    "tsc:go": "tsc",
     "watch": "pnpm run clean:build && rollup --config rollup.config.mjs --watch"
   },
   "dependencies": {
@@ -60,7 +59,6 @@
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "13.0.0",
-    "@typescript/native": "npm:typescript@7.1.2",
     "mongodb-memory-server-core": "12.1.0",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"

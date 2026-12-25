@@ -41,7 +41,6 @@
     "lint:eslint": "pnpm --dir '../..' exec eslint --quiet 'packages/liwi-resources-direct-client'",
     "lint:oxlint": "pnpm --dir '../..' exec oxlint --quiet 'packages/liwi-resources-direct-client'",
     "tsc": "tsrs",
-    "tsc:go": "tsc",
     "watch": "pnpm run clean:build && rollup --config rollup.config.mjs --watch"
   },
   "dependencies": {
@@ -53,7 +52,6 @@
   "devDependencies": {
     "@pob/rollup-esbuild": "13.0.0",
     "@types/backo2": "1.0.4",
-    "@typescript/native": "npm:typescript@7.1.2",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },

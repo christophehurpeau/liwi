@@ -31,15 +31,13 @@
     "test:coverage:generate": "mkdir -p generated-docs && TZ=UTC node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=generated-docs/coverage.lcov --test-coverage-include=\"@(packages|@todo-example)/*/src/**/*.ts\" '@(packages|@todo-example)/*/src/**/*.test.ts'",
     "test:watch": "TZ=UTC node --test '@(packages|@todo-example)/*/src/**/*.test.ts'",
     "tsc": "tsrs -b",
-    "tsc:go": "tsc -b",
     "watch": "pnpm run clean:build && rollup --config rollup.config.mjs --watch"
   },
   "devDependencies": {
-    "@pob/eslint-config": "69.0.0",
-    "@pob/eslint-config-typescript-react": "70.0.0",
+    "@pob/eslint-config": "69.1.0",
+    "@pob/eslint-config-typescript-react": "70.1.0",
     "@pob/rollup-esbuild": "13.0.0",
-    "@pob/root": "30.1.0",
-    "@typescript/native": "npm:typescript@7.1.2",
+    "@pob/root": "30.2.0",
     "eslint": "10.17.0",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"

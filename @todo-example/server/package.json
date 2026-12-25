@@ -35,8 +35,7 @@
     "lint:eslint": "pnpm --dir '../..' exec eslint --quiet '@todo-example/server'",
     "lint:oxlint": "pnpm --dir '../..' exec oxlint --quiet '@todo-example/server'",
     "start": "pnpm run clean:build && rollup --config rollup.config.mjs --watch",
-    "tsc": "tsrs",
-    "tsc:go": "tsc"
+    "tsc": "tsrs"
   },
   "dependencies": {
     "@todo-example/modules": "workspace:*",
@@ -49,7 +48,6 @@
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "13.0.0",
-    "@typescript/native": "npm:typescript@7.1.2",
     "alp-rollup-plugin-config": "4.4.0",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"
