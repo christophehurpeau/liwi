@@ -16,10 +16,6 @@ minimumReleaseAgeExclude:
   - nightingale-logger
   - nightingale-levels
   - nightingale-types
-  - mingo@7.2.5
-  - vite@8.2.4
-  - router-segments@13.0.0
-  - alp-node@11.1.0
   - alp-rollup-plugin-config@4.4.0
 nodeLinker: hoisted
 packages:
