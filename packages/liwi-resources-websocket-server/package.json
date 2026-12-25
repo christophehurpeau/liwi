@@ -57,7 +57,7 @@
     "liwi-resources-server": "workspace:*",
     "liwi-store": "workspace:*",
     "nightingale-logger": "^18.2.0",
-    "ws": "^8.23.3"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "12.4.0",
