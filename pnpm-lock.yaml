@@ -73,8 +73,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/liwi-resources-websocket-server
       nightingale-app-console:
-        specifier: 18.2.0
-        version: 18.2.0
+        specifier: 18.3.0
+        version: 18.3.0
       router-segments:
         specifier: 13.0.0
         version: 13.0.0
@@ -116,8 +116,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/liwi-resources-websocket-client
       nightingale-app-console:
-        specifier: 18.2.0
-        version: 18.2.0
+        specifier: 18.3.0
+        version: 18.3.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -3101,9 +3101,9 @@ packages:
     resolution: {integrity: sha512-KB9QgoAqs16mBpYcXdSrHF1aISwkCvQbpxEpVM6BSXMIzhfG5n7bJKD0t548jtr84aQSZO8lOvxslpgWW+/vug==}
     engines: {node: '>=18.12.0'}
 
-  nightingale-app-console@18.2.0:
-    resolution: {integrity: sha512-QrAKF8i73hi9amEKa1EtNSvxmKbyJNuSF3PQm0LQpTc8C8IxPTXNKUSJFrRlcxIm2V1Ece62RXRiMjR6I+6/1g==}
-    engines: {node: '>=22.18.0'}
+  nightingale-app-console@18.3.0:
+    resolution: {integrity: sha512-dPYM/tUcQ9ORlWBTRLuadEccOKk/Ph+LPuI5xn2AkD1aDJQt4w8lL0QWN4x46AuT9TFfXp3+V/3l1DWKsv8pBw==}
+    engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
 
   nightingale-console-output@15.0.0:
     resolution: {integrity: sha512-grTWPd3GbVAPHtk2oqTV5Lo9t4mzw2RQBVOm1GOkFP+H1vSCJaiJs0rnWxPURbl4nB6dJORH3SQ4WmTRmEE1vg==}
@@ -3141,10 +3141,6 @@ packages:
     resolution: {integrity: sha512-0WxPE/JWK2T9Tbpwg7hL4aaRiDp/iOgCrZO2s1mTsG1U0avwWy7gm2NCzPx/+L/nlED4ebBOqlW3xqG03R8BeA==}
     engines: {node: '>=18.12.0'}
 
-  nightingale-logger@18.2.0:
-    resolution: {integrity: sha512-ni7Qztw3bb2GTuNyyo0YxHEDaUNL14lP/fhJOjNFUqK8nc9ZGpBWmdp3+3MKrZbonEEvK7vkHo8ktTb+grqsOQ==}
-    engines: {node: '>=22.18.0'}
-
   nightingale-logger@18.3.0:
     resolution: {integrity: sha512-NboLpUO8mxUMA8vWdHcyLGPCk3gejvf/JhYjNRT84JSpXyzGiwztNAQ3wg2OXPKBnJMLtvZzHuK+8XqFo3SrCQ==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
@@ -3168,10 +3164,6 @@ packages:
   nightingale@15.0.0:
     resolution: {integrity: sha512-co66sUA3OMfTCmTn4MbE+BozDQ3Ij13FDD2P+FJl9arxsiBw8QaCKZYspw1Id11ndTXfqqA6vJgulShQE7umzA==}
     engines: {node: '>=18.12.0'}
-
-  nightingale@18.2.0:
-    resolution: {integrity: sha512-MGsxgfDURV6LOLc5joCtlD4HjraGQSZcdXz72O8NI+hEy838UhV+BT2bMy7asAB7cbwMfACZL7WyrqoLbHDwbg==}
-    engines: {node: '>=22.18.0'}
 
   nightingale@18.3.0:
     resolution: {integrity: sha512-1Gb2qhE3qdv3jUPtLxrbHvPGh227zUbw1L94C0JcjIYPbHyWs/eEQs9E05ubPG7/1zie2uS0v7CodynjHZqoYw==}
@@ -5869,10 +5861,10 @@ snapshots:
       nightingale-formatter: 15.0.0
       nightingale-types: 15.0.0
 
-  nightingale-app-console@18.2.0:
+  nightingale-app-console@18.3.0:
     dependencies:
       '@types/node': 24.10.1
-      nightingale: 18.2.0
+      nightingale: 18.3.0
 
   nightingale-console-output@15.0.0:
     dependencies:
@@ -5916,12 +5908,6 @@ snapshots:
       nightingale-levels: 15.0.0
       nightingale-types: 15.0.0
 
-  nightingale-logger@18.2.0:
-    dependencies:
-      '@types/node': 24.10.1
-      nightingale-levels: 18.2.0
-      nightingale-types: 18.2.0
-
   nightingale-logger@18.3.0:
     dependencies:
       '@types/node': 24.10.1
@@ -5952,14 +5938,6 @@ snapshots:
       nightingale-levels: 15.0.0
       nightingale-logger: 15.0.0
       nightingale-types: 15.0.0
-
-  nightingale@18.2.0:
-    dependencies:
-      '@types/node': 24.10.1
-      ansi-styles: 6.2.3
-      nightingale-levels: 18.2.0
-      nightingale-logger: 18.2.0
-      nightingale-types: 18.2.0
 
   nightingale@18.3.0:
     dependencies:
