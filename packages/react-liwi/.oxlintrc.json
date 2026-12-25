@@ -17,11 +17,7 @@
       }
     },
     {
-      "files": [
-        "@todo-example/*/src/**",
-        "packages/liwi-{mongo,resources,resources-client,resources-direct-client,resources-server,resources-void-client,resources-websocket-client,resources-websocket-client-node,resources-websocket-server,store,subscribe-store}/src/**",
-        "packages/react-liwi/src/**"
-      ],
+      "files": ["src/**"],
       "rules": {
         "typescript/no-unsafe-argument": "warn",
         "typescript/no-unsafe-assignment": "warn",
@@ -32,25 +28,9 @@
       }
     },
     {
-      "files": [
-        "packages/liwi-{mongo,resources,resources-client,resources-direct-client,resources-server,resources-void-client,resources-websocket-client,resources-websocket-client-node,resources-websocket-server,store,subscribe-store}/src/**",
-        "packages/react-liwi/src/**"
-      ],
+      "files": ["src/**"],
       "rules": {
         "typescript/no-floating-promises": "warn"
-      }
-    },
-    {
-      "files": ["@todo-example/vite/src/**"],
-      "rules": {
-        "import/extensions": "off",
-        "react/function-component-definition": [
-          "error",
-          {
-            "namedComponents": ["function-declaration", "arrow-function"],
-            "unnamedComponents": "arrow-function"
-          }
-        ]
       }
     }
   ],
