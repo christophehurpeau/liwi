@@ -150,11 +150,11 @@ importers:
         specifier: 24.10.1
         version: 24.10.1
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
+        version: 19.3.0(@types/react@19.3.4)
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -162,8 +162,8 @@ importers:
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@24.10.1)(esbuild@0.28.2)(yaml@2.9.1))
       mongodb-memory-server-core:
-        specifier: 11.5.0
-        version: 11.5.0
+        specifier: 12.0.0
+        version: 12.0.0
       playwright:
         specifier: 1.66.0
         version: 1.66.0
@@ -212,8 +212,8 @@ importers:
         specifier: ~7.2.8
         version: 7.2.8
       mongodb:
-        specifier: ^7.10.0
-        version: 7.10.0
+        specifier: ^7.10.1
+        version: 7.10.1
       nightingale-logger:
         specifier: ^18.2.0
         version: 18.3.0
@@ -225,8 +225,8 @@ importers:
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
       mongodb-memory-server-core:
-        specifier: 11.5.0
-        version: 11.5.0
+        specifier: 12.0.0
+        version: 12.0.0
       tsrs:
         specifier: 7.1.0-rc.5
         version: 7.1.0-rc.5
@@ -471,8 +471,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-resources-websocket-client
       ws:
-        specifier: ^8.23.1
-        version: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.1.0)
+        specifier: ^8.23.3
+        version: 8.23.3(bufferutil@4.2.0)(utf-8-validate@6.1.0)
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 12.4.0
@@ -505,8 +505,8 @@ importers:
         specifier: ^18.2.0
         version: 18.3.0
       ws:
-        specifier: ^8.23.1
-        version: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.1.0)
+        specifier: ^8.23.3
+        version: 8.23.3(bufferutil@4.2.0)(utf-8-validate@6.1.0)
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 12.4.0
@@ -590,8 +590,8 @@ importers:
         specifier: 12.4.0
         version: 12.4.0(@typescript/typescript6@6.0.2)
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       '@typescript/native':
         specifier: npm:typescript@7.0.2
         version: typescript@7.0.2
@@ -1700,8 +1700,8 @@ packages:
     peerDependencies:
       '@types/react': ^19.3.0
 
-  '@types/react@19.3.3':
-    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
   '@types/resolve@1.20.2':
     resolution: {integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==}
@@ -2977,39 +2977,12 @@ packages:
     resolution: {integrity: sha512-ZoS07RoFqpKYQwAk59qmrx8+jJHNHU30UjlU96QktiGn1ltvDr+vCznLX5DiUBLEpMAHatHNWV1nM/74ul66kA==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server-core@11.5.0:
-    resolution: {integrity: sha512-pxZhfIe5mLdQM4Jfo2LLd98vgYftI4g+lfjPmpFjz1cb2F8rMdlQNWSJkrqnMltU25FaLuMqIps0x22AincK2A==}
+  mongodb-memory-server-core@12.0.0:
+    resolution: {integrity: sha512-YnCjNT53z1jI88RVlPb04w6z6DG1A5FnmOJtITISFQiAs0etbnyFPiDM6FycZTMwgsh/paEj6H9x+h4RT4B+0w==}
     engines: {node: '>=20.19.0'}
 
-  mongodb@7.10.0:
-    resolution: {integrity: sha512-BQuCo2KC+3iqWKYDJNMX3m/v5brHryW8HFzNLhZ0JVhfAxmAYd9n7bnFrbUj01vhQB6jc3EibillgxioT9ruxw==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      '@aws-sdk/credential-providers': ^3.806.0
-      '@mongodb-js/zstd': ^7.0.0
-      gcp-metadata: ^7.0.1
-      kerberos: ^7.0.0
-      mongodb-client-encryption: ^7.2.0
-      snappy: ^7.3.2
-      socks: ^2.8.6
-    peerDependenciesMeta:
-      '@aws-sdk/credential-providers':
-        optional: true
-      '@mongodb-js/zstd':
-        optional: true
-      gcp-metadata:
-        optional: true
-      kerberos:
-        optional: true
-      mongodb-client-encryption:
-        optional: true
-      snappy:
-        optional: true
-      socks:
-        optional: true
-
-  mongodb@7.5.0:
-    resolution: {integrity: sha512-5FnrEDLnvp6ycUOGLNLLU33BfCx2qmp2mJjGPDwKLruYsVzXVSK5fsGpoDXvsXJwBfBsD7ebMRdawbDxC2814g==}
+  mongodb@7.10.1:
+    resolution: {integrity: sha512-U6YbQgk4cW3Rj0JfCK/aIqIYeJiQufvj4IsLPrNY4jNyBCbxkSkkiv+Jy5sEY6lx1iWSgKAbr2yS2EL1gTWOPg==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@aws-sdk/credential-providers': ^3.806.0
@@ -3704,8 +3677,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.3:
+    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4539,11 +4512,11 @@ snapshots:
 
   '@types/range-parser@1.2.7': {}
 
-  '@types/react-dom@19.3.0(@types/react@19.3.3)':
+  '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
-  '@types/react@19.3.3':
+  '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.3
 
@@ -5743,7 +5716,7 @@ snapshots:
       '@types/whatwg-url': 13.0.0
       whatwg-url: 14.2.0
 
-  mongodb-memory-server-core@11.5.0:
+  mongodb-memory-server-core@12.0.0:
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
@@ -5751,7 +5724,7 @@ snapshots:
       find-cache-dir: 3.3.2
       follow-redirects: 1.16.3(debug@4.4.3)
       https-proxy-agent: 7.0.6
-      mongodb: 7.5.0
+      mongodb: 7.10.1
       new-find-package-json: 2.0.0
       semver: 7.8.6
       tar-stream: 3.2.2
@@ -5770,13 +5743,7 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb@7.10.0:
-    dependencies:
-      '@mongodb-js/saslprep': 1.5.5
-      bson: 7.3.4
-      mongodb-connection-string-url: 7.0.2
-
-  mongodb@7.5.0:
+  mongodb@7.10.1:
     dependencies:
       '@mongodb-js/saslprep': 1.5.5
       bson: 7.3.4
@@ -6524,7 +6491,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.1(bufferutil@4.2.0)(utf-8-validate@6.1.0):
+  ws@8.23.3(bufferutil@4.2.0)(utf-8-validate@6.1.0):
     optionalDependencies:
       bufferutil: 4.2.0
       utf-8-validate: 6.1.0

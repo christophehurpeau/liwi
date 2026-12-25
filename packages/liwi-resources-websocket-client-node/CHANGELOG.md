@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [15.3.1](https://github.com/christophehurpeau/liwi/compare/v15.3.0...v15.3.1) (2026-12-20)
+
+### Bug Fixes
+
+* **deps:** update dependency ws to ^8.23.3 ([#824](https://github.com/christophehurpeau/liwi/issues/824))
+
 ## [15.3.0](https://github.com/christophehurpeau/liwi/compare/v15.2.0...v15.3.0) (2026-12-05)
 
 ### Features

@@ -1,6 +1,6 @@
 {
   "name": "liwi-mongo",
-  "version": "15.3.0",
+  "version": "15.3.1",
   "description": "mongo implementation for liwi",
   "keywords": [],
   "homepage": "https://github.com/christophehurpeau/liwi",
@@ -55,13 +55,13 @@
     "liwi-store": "workspace:*",
     "liwi-subscribe-store": "workspace:*",
     "mingo": "~7.2.8",
-    "mongodb": "^7.10.0",
+    "mongodb": "^7.10.1",
     "nightingale-logger": "^18.2.0"
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "12.4.0",
     "@typescript/native": "npm:typescript@7.0.2",
-    "mongodb-memory-server-core": "11.5.0",
+    "mongodb-memory-server-core": "12.0.0",
     "tsrs": "7.1.0-rc.5",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },

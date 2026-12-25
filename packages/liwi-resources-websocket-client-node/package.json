@@ -1,6 +1,6 @@
 {
   "name": "liwi-resources-websocket-client-node",
-  "version": "15.3.0",
+  "version": "15.3.1",
   "description": "node websocket client implementation for liwi",
   "keywords": [
     "liwi",
@@ -50,7 +50,7 @@
   "dependencies": {
     "liwi-resources-client": "workspace:*",
     "liwi-resources-websocket-client": "workspace:*",
-    "ws": "^8.23.1"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "12.4.0",

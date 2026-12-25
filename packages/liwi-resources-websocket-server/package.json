@@ -1,6 +1,6 @@
 {
   "name": "liwi-resources-websocket-server",
-  "version": "15.3.0",
+  "version": "15.3.1",
   "description": "liwi resources server implementation for websocket",
   "keywords": [
     "liwi",
@@ -57,7 +57,7 @@
     "liwi-resources-server": "workspace:*",
     "liwi-store": "workspace:*",
     "nightingale-logger": "^18.2.0",
-    "ws": "^8.23.1"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "12.4.0",
