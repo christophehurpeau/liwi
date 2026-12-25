@@ -35,13 +35,13 @@
     "watch": "pnpm run clean:build && rollup --config rollup.config.mjs --watch"
   },
   "devDependencies": {
-    "@pob/eslint-config": "68.10.0",
-    "@pob/eslint-config-typescript-react": "69.3.0",
+    "@pob/eslint-config": "68.11.0",
+    "@pob/eslint-config-typescript-react": "69.4.0",
     "@pob/rollup-esbuild": "12.4.0",
-    "@pob/root": "29.0.0",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@pob/root": "29.7.0",
+    "@typescript/native": "npm:typescript@7.1.2",
     "eslint": "10.17.0",
-    "tsrs": "7.1.0-rc.5",
+    "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "commitlint": {

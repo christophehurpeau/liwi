@@ -1,0 +1,56 @@
+{
+  "extends": [
+    "../../.oxlintrc.json",
+    "../../node_modules/@pob/eslint-config-typescript-react/oxlint/react.json"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.{ts,cts,mts,tsx}"],
+      "rules": {
+        "import/extensions": [
+          "error",
+          "ignorePackages",
+          {
+            "checkTypeImports": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "typescript/no-unsafe-argument": "warn",
+        "typescript/no-unsafe-assignment": "warn",
+        "typescript/no-unsafe-call": "warn",
+        "typescript/no-unsafe-member-access": "warn",
+        "typescript/no-unsafe-return": "warn",
+        "typescript/use-unknown-in-catch-callback-variable": "warn"
+      }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "import/extensions": "off",
+        "react/function-component-definition": [
+          "error",
+          {
+            "namedComponents": ["function-declaration", "arrow-function"],
+            "unnamedComponents": "arrow-function"
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": [
+    ".yarn",
+    "**/dist/",
+    "**/build/",
+    "**/coverage/",
+    "**/.next/",
+    "**/.tamagui/",
+    "**/.expo/",
+    "**/*.d.ts",
+    "/playwright-report/",
+    "/test-results/"
+  ]
+}
