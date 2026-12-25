@@ -215,8 +215,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -287,8 +287,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-store
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -315,8 +315,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-resources-server
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -365,8 +365,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-resources-server
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -393,8 +393,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-store
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -443,8 +443,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-resources-client
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -502,8 +502,8 @@ importers:
         specifier: workspace:*
         version: link:../liwi-store
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
       ws:
         specifier: ^8.23.4
         version: 8.23.4(bufferutil@4.2.0)(utf-8-validate@6.1.0)
@@ -583,8 +583,8 @@ importers:
         specifier: ~7.2.8
         version: 7.2.8
       nightingale-logger:
-        specifier: ^18.2.0
-        version: 18.3.0
+        specifier: ^19.0.0
+        version: 19.0.0
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -3133,6 +3133,10 @@ packages:
     resolution: {integrity: sha512-kl3OKYQCWjcTvlTDgwBq2QcRajmEyD5VV9jf2sHF27SOgY/Fhf2YxSzeqFO6u+GSyU1uNMD9xg2N04949022aA==}
     engines: {node: '>=22.18.0'}
 
+  nightingale-levels@19.0.0:
+    resolution: {integrity: sha512-Y5sQEaWgZN33OzvDLK6u5sYuVvr5iyCpJLQvmmXFS1jkLTa/k2xlclYbBgG9DOUsks1O9M9uO+vwoUxVsyAzpA==}
+    engines: {node: ^24.24.0 || >=26.15.0}
+
   nightingale-logger@15.0.0:
     resolution: {integrity: sha512-0WxPE/JWK2T9Tbpwg7hL4aaRiDp/iOgCrZO2s1mTsG1U0avwWy7gm2NCzPx/+L/nlED4ebBOqlW3xqG03R8BeA==}
     engines: {node: '>=18.12.0'}
@@ -3145,6 +3149,10 @@ packages:
     resolution: {integrity: sha512-NboLpUO8mxUMA8vWdHcyLGPCk3gejvf/JhYjNRT84JSpXyzGiwztNAQ3wg2OXPKBnJMLtvZzHuK+8XqFo3SrCQ==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
 
+  nightingale-logger@19.0.0:
+    resolution: {integrity: sha512-yltS+E0c6ljigL3Vvl7G50HZ3MfW8PntVaIwI8tJ+omQu+XeRWWLqtaJRX3FQcWhTCYTQdpp3CLsOE5pxeZ2fQ==}
+    engines: {node: ^24.24.0 || >=26.15.0}
+
   nightingale-types@15.0.0:
     resolution: {integrity: sha512-QtR2VWKBQPvmfoe8amkpBNCRMmjMlHPOqiwgRMuQ8H0Glcln9qTqxGeED59Sf8clsVhJg6GL9KeWSI8m4cWMOQ==}
     engines: {node: '>=18.12.0'}
@@ -3152,6 +3160,10 @@ packages:
   nightingale-types@18.2.0:
     resolution: {integrity: sha512-4eGgasLzIzyeAXz2ASosL3RHZ8awLMLrYV/xCeYbFN+dJFJ9Wx0y/vztFrOno2QmWXiDrYpyaH6Vi3Jdc389QQ==}
     engines: {node: '>=22.18.0'}
+
+  nightingale-types@19.0.0:
+    resolution: {integrity: sha512-BoKo6+gKoJ9YKUFj3HJ10hL6XohrIwDZpzuEg3zxyF12X9M6rHV/ORABNkMeh45HG40q+mVae5kDgaQsjHWk0A==}
+    engines: {node: ^24.24.0 || >=26.15.0}
 
   nightingale@15.0.0:
     resolution: {integrity: sha512-co66sUA3OMfTCmTn4MbE+BozDQ3Ij13FDD2P+FJl9arxsiBw8QaCKZYspw1Id11ndTXfqqA6vJgulShQE7umzA==}
@@ -5896,6 +5908,8 @@ snapshots:
 
   nightingale-levels@18.2.0: {}
 
+  nightingale-levels@19.0.0: {}
+
   nightingale-logger@15.0.0:
     dependencies:
       '@types/node': 24.10.1
@@ -5914,6 +5928,12 @@ snapshots:
       nightingale-levels: 18.2.0
       nightingale-types: 18.2.0
 
+  nightingale-logger@19.0.0:
+    dependencies:
+      '@types/node': 24.10.1
+      nightingale-levels: 19.0.0
+      nightingale-types: 19.0.0
+
   nightingale-types@15.0.0:
     dependencies:
       nightingale-levels: 15.0.0
@@ -5921,6 +5941,10 @@ snapshots:
   nightingale-types@18.2.0:
     dependencies:
       nightingale-levels: 18.2.0
+
+  nightingale-types@19.0.0:
+    dependencies:
+      nightingale-levels: 19.0.0
 
   nightingale@15.0.0:
     dependencies:
