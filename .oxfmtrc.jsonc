@@ -12,6 +12,7 @@
     "/@todo-example/*/dist",
     "/@todo-example/*/build",
     "/@todo-example/*/data",
+    "**/.claude/worktrees/",
     "CHANGELOG.md",
   ],
 }

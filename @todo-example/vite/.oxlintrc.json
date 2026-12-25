@@ -49,6 +49,7 @@
     "**/.next/",
     "**/.tamagui/",
     "**/.expo/",
+    "**/.claude/worktrees/",
     "**/*.d.ts",
     "/playwright-report/",
     "/test-results/"
