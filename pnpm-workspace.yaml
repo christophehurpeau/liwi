@@ -25,3 +25,5 @@ packages:
   - packages/*
   - "@todo-example/*"
 savePrefix: ^
+trustPolicy: no-downgrade
+trustPolicyExcludePrune: true
