@@ -105,22 +105,28 @@ export function useRetrieveResourceAndSubscribe<
                   return;
                 }
 
-                if (!currentResult && isInitial(changes)) {
-                  const initialChange: InitialChange = changes[0];
-                  currentResult = initialChange.initial;
-                  currentMeta = initialChange.meta;
-                  currentQueryInfo = initialChange.queryInfo;
-                  dispatch({
-                    type: "resolve",
-                    result: initialChange.initial,
-                    meta: initialChange.meta,
-                    queryInfo: currentQueryInfo,
-                  });
+                if (isInitial(changes)) {
+                  const { initial, meta, queryInfo } = changes[0];
                   applyChanges = (
-                    Array.isArray(initialChange.initial)
+                    Array.isArray(initial)
                       ? applyCollectionChanges
                       : applySingleItemChanges
                   ) as ApplyChanges<Result, any>;
+                  // keeps the references of the unchanged items
+                  currentResult =
+                    currentResult === undefined
+                      ? initial
+                      : applyChanges(currentResult, changes, meta, queryInfo)
+                          .state!;
+                  currentMeta = meta;
+                  // `limit` and `sort` may come from params changed since
+                  currentQueryInfo = queryInfo;
+                  dispatch({
+                    type: "resolve",
+                    result: currentResult,
+                    meta,
+                    queryInfo,
+                  });
                 }
                 // if a change happen before the initial result, applyChanges will be undefined
                 else if (applyChanges && currentMeta && currentQueryInfo) {
@@ -132,7 +138,8 @@ export function useRetrieveResourceAndSubscribe<
                     queryInfo,
                   );
 
-                  if (newResult && newResult !== currentResult) {
+                  // `null` is a result: a single item which no longer exists
+                  if (newResult !== undefined && newResult !== currentResult) {
                     currentResult = newResult;
                     currentMeta = newMeta;
                     dispatch({
@@ -161,9 +168,10 @@ export function useRetrieveResourceAndSubscribe<
               params: changedParams,
             });
 
-            if (querySubscriptionRef.current) {
-              querySubscriptionRef.current.stop();
-            }
+            // while hidden, becoming visible subscribes again only when there is
+            // neither a subscription nor a pending timeout left
+            clearTimeout(timeoutRef.current);
+            unsubscribe();
 
             query.changeParams(changedParams);
 
