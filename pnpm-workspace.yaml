@@ -9,6 +9,7 @@ minimumReleaseAgeExclude:
   - pob-dependencies
   - check-package-dependencies
   - pnpm-dedup
+  - pm-dedup-core
   - error-html
   - router-segments
   - object-properties
