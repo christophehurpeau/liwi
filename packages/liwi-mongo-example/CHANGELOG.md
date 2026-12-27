@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.1](https://github.com/christophehurpeau/liwi/compare/v17.0.0...v17.0.1) (2026-12-27)
+
+Version bump for dependency: liwi-mongo
+
+
 ## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
 
 Version bump for dependency: liwi-mongo

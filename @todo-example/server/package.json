@@ -1,6 +1,6 @@
 {
   "name": "@todo-example/server",
-  "version": "17.0.0",
+  "version": "17.0.1",
   "private": true,
   "description": "websocket backend of the todo example",
   "homepage": "https://github.com/christophehurpeau/liwi",
