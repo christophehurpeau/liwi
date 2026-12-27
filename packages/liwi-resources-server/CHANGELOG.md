@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
+
+### Bug Fixes
+
+* **liwi-resources-server:** do not subscribe once the connection is closed
+* **liwi-resources-server:** refuse invalid subscription ids
+
 ## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES

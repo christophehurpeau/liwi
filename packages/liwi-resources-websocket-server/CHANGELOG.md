@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
+
+### Features
+
+* **liwi-resources-websocket-server:** add closeUserConnections ([#850](https://github.com/christophehurpeau/liwi/issues/850))
+* **liwi-resources-websocket-server:** add maxPayload and requireAuthenticatedUser options
+
+### Bug Fixes
+
+* **liwi-resources-websocket-server:** answer 404 to upgrades no listener handles
+* **liwi-resources-websocket-server:** authenticate before completing the handshake
+* **liwi-resources-websocket-server:** contain malformed messages and send errors
+
+Version bump for dependency: liwi-resources-server
+
+
 ## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES
