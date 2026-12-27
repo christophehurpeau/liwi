@@ -30,12 +30,28 @@ export interface ResourcesWebsocketServer {
   close: () => void;
 }
 
+export interface CreateWsServerOptions {
+  /**
+   * Largest message accepted from a client, in bytes. A larger one closes its connection.
+   * @default 104857600 (100 MiB, the default of `ws`)
+   */
+  maxPayload?: number;
+  /**
+   * Answers 401 to the upgrade when `getAuthenticatedUser` resolves no user or throws.
+   * @default false
+   */
+  requireAuthenticatedUser?: boolean;
+}
+
 const logger = new Logger("liwi:resources-websocket-server");
 
 const isValidMessageId = (id: unknown): boolean =>
   id == null || (typeof id === "number" && id > 0);
 
-const refuseUpgrade = (socket: net.Socket, status: "404 Not Found"): void => {
+const refuseUpgrade = (
+  socket: net.Socket,
+  status: "401 Unauthorized" | "404 Not Found",
+): void => {
   socket.once("finish", () => socket.destroy());
   socket.end(
     `HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
@@ -47,8 +63,12 @@ export const createWsServer = <AuthenticatedUser>(
   path: string,
   resourcesServerService: ResourcesServerService,
   getAuthenticatedUser: GetAuthenticatedUser<AuthenticatedUser>,
+  { maxPayload, requireAuthenticatedUser = false }: CreateWsServerOptions = {},
 ): ResourcesWebsocketServer => {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    ...(maxPayload === undefined ? {} : { maxPayload }),
+  });
 
   wss.on(
     "connection",
@@ -221,6 +241,10 @@ export const createWsServer = <AuthenticatedUser>(
     // before the handshake: no frame is read, and no close is missed, while the
     // "connection" listeners are not attached yet
     const authenticatedUser = await resolveAuthenticatedUser(request);
+    if (requireAuthenticatedUser && authenticatedUser == null) {
+      refuseUpgrade(socket, "401 Unauthorized");
+      return;
+    }
     wss.handleUpgrade(request, socket, upgradeHead, (ws) => {
       wss.emit("connection", ws, authenticatedUser);
     });

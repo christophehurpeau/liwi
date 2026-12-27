@@ -16,7 +16,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { ResourcesServerService } from "liwi-resources-server";
 import type { ServiceResource } from "liwi-resources-server";
 import { WebSocket } from "ws";
-import type { ResourcesWebsocketServer } from "./index.ts";
+import type {
+  CreateWsServerOptions,
+  ResourcesWebsocketServer,
+} from "./index.ts";
 import { createWsServer } from "./index.ts";
 
 type SubscribeCallback = (error: Error | null, result: unknown) => void;
@@ -66,6 +69,7 @@ describe("createWsServer", () => {
     getAuthenticatedUser: (
       request: IncomingMessage,
     ) => Promise<string | null> | string | null = () => "user",
+    options?: CreateWsServerOptions,
   ): void => {
     wsServer = createWsServer(
       httpServer,
@@ -74,6 +78,7 @@ describe("createWsServer", () => {
         serviceResources: new Map([["posts", resource]]),
       }),
       getAuthenticatedUser,
+      options,
     );
   };
 
@@ -238,6 +243,30 @@ describe("createWsServer", () => {
     });
 
     assert.equal(await request(await connectClient(), ping), pingAck);
+  });
+
+  test("requireAuthenticatedUser answers 401 without a user", async () => {
+    start(() => null, { requireAuthenticatedUser: true });
+
+    const [error] = await once(createClient(), "error");
+
+    assert.match(String(error), /Unexpected server response: 401/);
+  });
+
+  test("requireAuthenticatedUser accepts a user", async () => {
+    start(() => "user", { requireAuthenticatedUser: true });
+
+    assert.equal(await request(await connectClient(), ping), pingAck);
+  });
+
+  test("maxPayload closes a connection sending a larger message", async () => {
+    start(() => "user", { maxPayload: 100 });
+    const client = await connectClient();
+
+    client.send("x".repeat(101));
+
+    const [code] = await once(client, "close");
+    assert.equal(code, 1009);
   });
 
   test("answers 404 on another path and closes the socket", async () => {

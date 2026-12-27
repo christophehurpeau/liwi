@@ -49,12 +49,14 @@ process.on("SIGTERM", cleanup);
 
 ## API
 
-### `createWsServer(server, path, resourcesServerService, getAuthenticatedUser)`
+### `createWsServer(server, path, resourcesServerService, getAuthenticatedUser, options?)`
 
 - `server` — the `http.Server` to attach to; upgrades on other paths are left to the other `upgrade` listeners, so it coexists with other websocket servers, and get a 404 when there is none.
 - `path` — exact request path handled (e.g. `/ws`).
 - `resourcesServerService` — the registered resources.
 - `getAuthenticatedUser(request)` — returns the user (or a promise, or `null`) for the upgrade request; it is passed to every query and operation as `loggedInUser`. It resolves before the handshake completes. If it throws, the user is `null`.
+- `options.requireAuthenticatedUser` — answers 401 to the upgrade when there is no user. Default `false`: anonymous connections are accepted, and each resource checks `loggedInUser`. Enable it when no resource is public.
+- `options.maxPayload` — largest accepted message in bytes; a larger one closes the connection. Default: 100 MiB, the default of `ws`. Set it to the largest message your clients send.
 
 Returns `{ wss, close }`. `close()` shuts the server down, terminates open clients, removes the `upgrade` listener and clears the ping interval.
 
