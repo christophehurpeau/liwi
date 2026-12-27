@@ -62,6 +62,8 @@ npm install --save liwi-mongo liwi-resources-server liwi-resources-websocket-ser
 npm install --save liwi-resources-client liwi-resources-websocket-client react-liwi
 ```
 
+Upgrading from version 16: see the [migration guide](docs/migration-17.md).
+
 ## Usage
 
 Shared between client and server — the service interface:
