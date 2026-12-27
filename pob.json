@@ -4,7 +4,8 @@
     "type": "lib",
     "packageManager": "pnpm",
     "disableYarnGitCache": true,
-    "ci": true
+    "ci": true,
+    "reviewtools": "https://reviewtools.chapplications.com"
   },
   "monorepo": {
     "storybook": false,
