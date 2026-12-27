@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import mongodb from "mongodb";
+import MongoConnection from "../MongoConnection.ts";
 import MongoRegistry from "../MongoRegistry.ts";
 import type { MongoRegistryStore } from "../MongoRegistryStore.ts";
+import MongoStore from "../MongoStore.ts";
 import { runIndexesCli } from "./runIndexesCli.ts";
 import type {
   MongoIndexPlan,
@@ -116,4 +119,26 @@ describe("runIndexesCli", () => {
     assert.match(errors.join("\n"), /Unknown command "migrate"/);
     assert.equal(logs.length, 0);
   });
+
+  for (const command of ["plan", "sync"]) {
+    it(`${command} tries to connect once when mongo is unreachable`, async (t) => {
+      const connect = t.mock.method(mongodb.MongoClient, "connect", () =>
+        Promise.reject(new Error("refused")),
+      );
+      const connection = new MongoConnection({ database: "db" });
+
+      await assert.rejects(
+        runIndexesCli({
+          registry: new MongoRegistry(
+            ["a", "b", "c"].map((name) => new MongoStore(connection, name)),
+          ),
+          connection,
+          argv: [command],
+        }),
+        { message: "refused" },
+      );
+
+      assert.equal(connect.mock.callCount(), 1);
+    });
+  }
 });

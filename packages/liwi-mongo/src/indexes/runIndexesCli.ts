@@ -45,6 +45,14 @@ export const runIndexesCli = async ({
   };
 
   try {
+    if (command !== "plan" && command !== "sync") {
+      logError(`Unknown command "${command}".\n\n${usage}`);
+      return 2;
+    }
+
+    // fails once here, rather than after a connection attempt per collection
+    await connection?.getConnection();
+
     if (command === "plan") {
       const plans = await registry.planIndexes(options);
       log(formatIndexPlans(plans));
@@ -52,22 +60,17 @@ export const runIndexesCli = async ({
       return argv.includes("--check") && hasChanges ? 1 : 0;
     }
 
-    if (command === "sync") {
-      const results = await registry.syncIndexes(options);
-      log(formatIndexPlans(results.map(({ plan }) => plan)));
-      log(
-        results
-          .map(
-            (result) =>
-              `${formatSyncResult(result)}${result.dryRun ? " (dry run, nothing applied)" : ""}`,
-          )
-          .join("\n"),
-      );
-      return 0;
-    }
-
-    logError(`Unknown command "${command}".\n\n${usage}`);
-    return 2;
+    const results = await registry.syncIndexes(options);
+    log(formatIndexPlans(results.map(({ plan }) => plan)));
+    log(
+      results
+        .map(
+          (result) =>
+            `${formatSyncResult(result)}${result.dryRun ? " (dry run, nothing applied)" : ""}`,
+        )
+        .join("\n"),
+    );
+    return 0;
   } finally {
     await connection?.close();
   }
