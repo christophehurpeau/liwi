@@ -26,6 +26,7 @@ export const tasksService: ServiceResource<TasksService> = {
           label: labelSchema.optional(),
         }),
       }),
+      setAllCompleted: z.object({ completed: z.boolean() }),
     },
   },
   queries: {
@@ -70,6 +71,12 @@ export const tasksService: ServiceResource<TasksService> = {
       if (patch.label != null) update.label = patch.label;
 
       return tasksStore.partialUpdateOne(task, { $set: update });
+    },
+    setAllCompleted: ({ completed }) => {
+      return tasksStore.partialUpdateMany(
+        { completed: !completed },
+        { $set: { completed } },
+      );
     },
     clearCompleted: () => {
       return tasksStore.deleteMany({ completed: true });

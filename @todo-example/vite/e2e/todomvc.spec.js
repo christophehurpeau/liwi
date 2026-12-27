@@ -64,3 +64,32 @@ test("should add, filter then clear", async ({ page }) => {
 
   await expect(await getCountOfTodos()).toBe(0);
 });
+
+test("should complete then reactivate every task at once", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const items = page.locator("ul.todo-list > li");
+  const completedItems = page.locator("ul.todo-list > li.completed");
+  const input = page.locator("input.new-todo");
+  for (const name of ["First", "Second", "Third"]) {
+    await input.fill(name);
+    await input.press("Enter");
+    await expect(
+      page.locator(".todo-list label", { hasText: name }),
+    ).toBeVisible();
+  }
+  await expect(items).toHaveCount(3);
+  await page.locator(".todo-list input.toggle").first().click();
+  await expect(completedItems).toHaveCount(1);
+
+  const toggleAll = page.locator('label[for="toggle-all"]');
+  await toggleAll.click();
+  await expect(completedItems).toHaveCount(3);
+
+  await toggleAll.click();
+  await expect(completedItems).toHaveCount(0);
+
+  await toggleAll.click();
+  await expect(completedItems).toHaveCount(3);
+  await page.click('"Clear completed"');
+  await expect(items).toHaveCount(0);
+});

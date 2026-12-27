@@ -27,6 +27,9 @@ export default function Main(): ReactElement | null {
   const [clearCompleted] = useOperation(
     todoServices.tasksService.operations.clearCompleted,
   );
+  const [setAllCompleted, { loading: isSettingAllCompleted }] = useOperation(
+    todoServices.tasksService.operations.setAllCompleted,
+  );
   const [patchTask] = useOperation(todoServices.tasksService.operations.patch);
 
   const activeTasks = useMemo(() => {
@@ -53,7 +56,19 @@ export default function Main(): ReactElement | null {
   return tasksResourceResult.initialLoading ? null : (
     <>
       <section className="main">
-        <input id="toggle-all" className="toggle-all" type="checkbox" />
+        <input
+          id="toggle-all"
+          className="toggle-all"
+          type="checkbox"
+          checked={completedTasks.length > 0 && activeTasks.length === 0}
+          disabled={isSettingAllCompleted}
+          onChange={(e) => {
+            setAllCompleted({ completed: e.target.checked }).then(([error]) => {
+              // oxlint-disable-next-line no-alert
+              if (error) alert("Error updating the tasks");
+            }, console.error);
+          }}
+        />
         <label htmlFor="toggle-all">Mark all as complete</label>
         <TodoList tasks={tasksToShow} patchTask={patchTask} />
       </section>

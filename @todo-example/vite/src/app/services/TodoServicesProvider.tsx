@@ -8,7 +8,12 @@ const createTasksServiceClient = createResourceClientService<TasksService>(
   "tasks",
   {
     queries: { queryAll: null, queryWithoutParams: null },
-    operations: { create: null, patch: null, clearCompleted: null },
+    operations: {
+      create: null,
+      patch: null,
+      setAllCompleted: null,
+      clearCompleted: null,
+    },
   },
 );
 
