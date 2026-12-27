@@ -32,6 +32,9 @@ export interface ResourcesWebsocketServer {
 
 const logger = new Logger("liwi:resources-websocket-server");
 
+const isValidMessageId = (id: unknown): boolean =>
+  id == null || (typeof id === "number" && id > 0);
+
 export const createWsServer = <AuthenticatedUser>(
   server: http.Server,
   path: string,
@@ -82,12 +85,19 @@ export const createWsServer = <AuthenticatedUser>(
         error: Error | null,
         result: ExtendedJsonValue,
       ): void => {
-        sendMessage(
-          "subscription",
-          subscriptionId,
-          error && createSafeError(error),
-          result,
-        );
+        try {
+          sendMessage(
+            "subscription",
+            subscriptionId,
+            error && createSafeError(error),
+            result,
+          );
+        } catch (sendError: unknown) {
+          logger.error("failed to send subscription message", {
+            subscriptionId,
+            error: sendError,
+          });
+        }
       };
 
       const { messageHandler, close } = createMessageHandler(
@@ -96,21 +106,20 @@ export const createWsServer = <AuthenticatedUser>(
         true,
       );
 
-      const handleDecodedMessage = (
+      const handleDecodedMessage = async (
         message: ToServerMessage,
       ): Promise<void> => {
-        if (message.id == null) {
-          return messageHandler(message, sendSubscriptionMessage).then(
-            () => {},
-          );
-        } else {
-          return messageHandler(message, sendSubscriptionMessage)
-            .then((result) => {
-              sendAck(message.id, null, result as ExtendedJsonValue);
-            })
-            .catch((error: unknown) => {
-              sendAck(message.id, error as Error);
-            });
+        try {
+          const result = await messageHandler(message, sendSubscriptionMessage);
+          if (message.id != null) {
+            sendAck(message.id, null, result as ExtendedJsonValue);
+          }
+        } catch (error: unknown) {
+          if (message.id == null) {
+            logger.notice("message without id failed", { error });
+          } else {
+            sendAck(message.id, error as Error);
+          }
         }
       };
 
@@ -141,21 +150,27 @@ export const createWsServer = <AuthenticatedUser>(
           return;
         }
 
-        const decoded =
-          decode<
-            [
-              ToServerMessage["type"],
-              ToServerMessage["id"],
-              ToServerMessage["payload"],
-            ]
-          >(message);
         try {
-          const [type, id, payload] = decoded;
+          const [type, id, payload] =
+            decode<
+              [
+                ToServerMessage["type"],
+                ToServerMessage["id"],
+                ToServerMessage["payload"],
+              ]
+            >(message);
           logger.debug("received", { type, id, payload });
-          // oxlint-disable-next-line typescript/no-floating-promises
-          handleDecodedMessage({ type, id, payload } as ToServerMessage);
+          if (!isValidMessageId(id)) {
+            logger.notice("invalid message id");
+            return;
+          }
+          handleDecodedMessage({ type, id, payload } as ToServerMessage).catch(
+            (error: unknown) => {
+              logger.error("failed to answer message", { type, id, error });
+            },
+          );
         } catch {
-          logger.notice("invalid message", { decoded });
+          logger.notice("invalid message", { length: message.length });
         }
       });
 

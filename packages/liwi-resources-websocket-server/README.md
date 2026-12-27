@@ -61,7 +61,7 @@ Returns `{ wss, close }`. `close()` shuts the server down, terminates open clien
 ## Behaviour
 
 - On connection, the server sends `connection-ack`; that is what flips the client to the `connected` state.
-- Messages are `extended-json`-encoded tuples `[type, id, payload]`; responses are `[type, id, error, result]` with `type` `"ack"` or `"subscription"`. Binary frames are ignored.
+- Messages are `extended-json`-encoded tuples `[type, id, payload]`; responses are `[type, id, error, result]` with `type` `"ack"` or `"subscription"`. Binary frames, messages that are not valid JSON and messages whose id is neither a positive number nor `null` are ignored.
 - Every message with an id is acked, with either the result or an error.
 - `ResourcesServerError` is forwarded with its `code` and `message`. Any other error is logged and sent as `{ code: "INTERNAL_SERVER_ERROR", message: "Internal Server Error" }`, so internals never leak to clients.
 - Subscriptions are allowed on this transport. Closing the socket stops every subscription it opened and runs the matching `unsubscribed` hooks.
