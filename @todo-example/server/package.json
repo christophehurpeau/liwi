@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@todo-example/modules": "workspace:*",
-    "alp-node": "11.3.0",
+    "alp-node": "12.0.0",
     "liwi-mongo": "workspace:*",
     "liwi-resources-server": "workspace:*",
     "liwi-resources-websocket-server": "workspace:*",
