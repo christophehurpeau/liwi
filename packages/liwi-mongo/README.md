@@ -104,10 +104,10 @@ For a replica set, Atlas, TLS or anything else a [connection string](https://www
 
 Connecting starts immediately in the constructor and is awaited lazily by store operations, so no explicit `connect()` call is needed. Credentials are redacted from logs. Call `connection.close()` on shutdown.
 
-When connecting fails, the error is logged and rejects the operations waiting for it; the next operation tries again, so an app started before its database recovers. The process is not exited: to refuse to start without a database, await the connection before listening.
+When connecting fails, the error is logged and rejects the operations waiting for it; the next operation tries again, so an app started before its database recovers. The process is not exited: to refuse to start without a database, exit before listening. Do it explicitly: a rejected top-level `await` does not end the process when something listens to `uncaughtException`, as `nightingale-app-console` does.
 
 ```ts
-await connection.getConnection(); // rejects when mongo cannot be reached
+await connection.getConnection().catch(() => process.exit(1));
 ```
 
 Once connected, the driver handles disconnections and reconnects by itself.

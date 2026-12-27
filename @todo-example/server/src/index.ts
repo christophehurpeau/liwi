@@ -4,8 +4,10 @@ import { createWsServer } from "liwi-resources-websocket-server";
 import { resourcesServerService } from "./resources/index.ts";
 import { mongoConnection } from "./stores/index.ts";
 
-// refuse to start without a database
-await mongoConnection.getConnection();
+// refuse to start without a database. Explicitly: nightingale-app-console only
+// logs an uncaught rejection
+// oxlint-disable-next-line unicorn/no-process-exit
+await mongoConnection.getConnection().catch(() => process.exit(1));
 
 const app = new Alp();
 

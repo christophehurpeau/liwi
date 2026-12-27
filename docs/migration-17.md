@@ -14,13 +14,15 @@ Clients and servers of versions 16 and 17 work together, so they can be deployed
 
 `MongoConnection` called `process.exit(1)` when its first connection failed. It now logs the error, rejects the operations waiting for the connection, and tries again at the next operation.
 
-If you rely on the exit, for instance to have your orchestrator restart the app, await the connection before listening:
+If you rely on the exit, for instance to have your orchestrator restart the app, exit yourself before starting anything else:
 
 ```ts
 const connection = new MongoConnection({ database: "app" });
-await connection.getConnection(); // rejects when mongo cannot be reached
+await connection.getConnection().catch(() => process.exit(1)); // already logged
 server.listen(port);
 ```
+
+Awaiting without the `catch` is not enough when something listens to `uncaughtException`, as `nightingale-app-console` and most error reporters do: the rejection is only logged, and the process ends with the exit code `0`, or stays alive without listening. The same goes for scripts: check that they still fail without mongo.
 
 Without it, the app starts and its requests fail until mongo is back.
 
