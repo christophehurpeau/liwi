@@ -107,6 +107,10 @@ For `partialUpdateMany` and `deleteMany`, the emitted documents are exactly the 
 
 When nothing is subscribed (no `subscribe` listener and no open query subscription), nobody needs `prev`, so writes go straight to the wrapped store: `partialUpdateMany` and `deleteMany` are a single command again, and `partialUpdateByKey`, `replaceOne` and `deleteByKey` use the plain methods (one round trip for a partial update by key instead of two). Behaviour is otherwise the same, including `NotFoundError` on a missing key.
 
+### In a transaction
+
+Writes made in a [transaction](../liwi-mongo#transactions) are emitted after its commit, and never when it aborts. They always read their `prev`, with or without listeners: one may subscribe before the commit.
+
 ### Missing keys and failures
 
 - A write on a key that does not exist emits nothing. `partialUpdateByKey`, `partialUpdateOne`, `replaceOne` and `replaceSeveral` throw [`NotFoundError`](../liwi-store#errors), or resolve `undefined` with [`allowNotFound`](../liwi-store#missing-documents); `deleteByKey` and `deleteOne` resolve.

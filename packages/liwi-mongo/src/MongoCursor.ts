@@ -4,6 +4,9 @@ import type { FindCursor } from "mongodb";
 import type { MongoBaseModel } from "./MongoBaseModel.ts";
 import type MongoStore from "./MongoStore.ts";
 
+/** How a read is done: one after the other operations in a transaction. */
+type RunOperation = <T>(operation: () => Promise<T>) => Promise<T>;
+
 export default class MongoCursor<
   Model extends MongoBaseModel<KeyValue>,
   Result extends Partial<Model> = Model,
@@ -20,9 +23,16 @@ export default class MongoCursor<
 
   private _result?: Result | null;
 
-  constructor(store: MongoStore<Model, KeyValue>, cursor: FindCursor<Result>) {
+  private readonly run: RunOperation;
+
+  constructor(
+    store: MongoStore<Model, KeyValue>,
+    cursor: FindCursor<Result>,
+    run: RunOperation = (operation) => operation(),
+  ) {
     super(store);
     this.cursor = cursor;
+    this.run = run;
   }
 
   advance(count: number): void {
@@ -30,7 +40,7 @@ export default class MongoCursor<
   }
 
   next(): Promise<KeyValue | undefined> {
-    return this.cursor.next().then((value) => {
+    return this.run(() => this.cursor.next()).then((value) => {
       this._result = value;
       this.key = value?._id;
       return this.key;
@@ -40,8 +50,14 @@ export default class MongoCursor<
   override async forEach(
     callback: (result: Result) => Promise<void> | void,
   ): Promise<void> {
-    for await (const result of this.cursor) {
-      await callback(result);
+    try {
+      while (true) {
+        const result = await this.run(() => this.cursor.next());
+        if (!result) return;
+        await callback(result);
+      }
+    } finally {
+      await this.cursor.close();
     }
   }
 
@@ -62,6 +78,6 @@ export default class MongoCursor<
   }
 
   toArray(): Promise<Result[]> {
-    return this.cursor.toArray();
+    return this.run(() => this.cursor.toArray());
   }
 }

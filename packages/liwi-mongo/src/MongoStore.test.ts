@@ -225,7 +225,7 @@ describe("MongoStore writes with info", () => {
 
     const writeTime = assertWriteTime(stampOf(updateManyCalls[0]?.[1]));
     assert.deepEqual(updateManyCalls, [
-      [{ status: "open" }, { $set: { label: "next", updated: writeTime } }],
+      [{ status: "open" }, { $set: { label: "next", updated: writeTime } }, {}],
     ]);
   });
 
@@ -368,7 +368,9 @@ describe("MongoStore writes with info", () => {
       status: "open",
     });
 
-    assert.deepEqual(findOneAndDeleteCalls, [[{ _id: "1", status: "open" }]]);
+    assert.deepEqual(findOneAndDeleteCalls, [
+      [{ _id: "1", status: "open" }, {}],
+    ]);
     assert.deepEqual(result, { prev: stored });
   });
 

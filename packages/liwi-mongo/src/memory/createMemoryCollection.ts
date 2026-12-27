@@ -15,6 +15,7 @@ import {
   createMemoryCursor,
   createMemoryFindCursor,
 } from "./createMemoryCursor.ts";
+import { getUndoLog } from "./createMemorySession.ts";
 import {
   createDuplicateKeyError,
   createImmutableIdError,
@@ -28,7 +29,11 @@ import { queryOptions } from "./queryOptions.ts";
 import { serializeKey } from "./serializeKey.ts";
 import { settle } from "./settle.ts";
 
-interface UpdateOptions {
+interface WriteOptions {
+  session?: object;
+}
+
+interface UpdateOptions extends WriteOptions {
   upsert?: boolean;
   arrayFilters?: Document[];
   sort?: Sort;
@@ -45,7 +50,7 @@ interface FindOneAndUpdateOptions extends UpdateOptions {
   projection?: Document;
 }
 
-interface FindOneAndDeleteOptions {
+interface FindOneAndDeleteOptions extends WriteOptions {
   sort?: Sort;
   projection?: Document;
 }
@@ -84,6 +89,8 @@ export const createMemoryCollection = ({
   const documents = new Map<string, Document>();
   const indexes = createMemoryIndexes(namespace);
   let exists = false;
+  /** Set while a write made in a transaction runs, always synchronously. */
+  let undoLog: (() => void)[] | undefined;
 
   const listDocuments = (): Document[] => [...documents.values()];
 
@@ -122,6 +129,24 @@ export const createMemoryCollection = ({
         : document,
     );
 
+  /** Bypasses the checks and the undo log. */
+  const setStored = (
+    documentKey: string,
+    previous: Document | undefined,
+    next: Document | undefined,
+  ): void => {
+    indexes.write(documentKey, previous, next);
+    if (next) documents.set(documentKey, next);
+    else documents.delete(documentKey);
+  };
+
+  const writeStored: typeof setStored = (documentKey, previous, next) => {
+    setStored(documentKey, previous, next);
+    undoLog?.push(() => {
+      setStored(documentKey, next, previous);
+    });
+  };
+
   const insertStored = (document: Document): void => {
     const documentKey = serializeKey(document._id);
     if (documents.has(documentKey)) {
@@ -133,8 +158,7 @@ export const createMemoryCollection = ({
       });
     }
     indexes.assertCanWrite(documentKey, document);
-    indexes.write(documentKey, undefined, document);
-    documents.set(documentKey, document);
+    writeStored(documentKey, undefined, document);
     exists = true;
   };
 
@@ -142,14 +166,11 @@ export const createMemoryCollection = ({
     const documentKey = serializeKey(previous._id);
     if (serializeKey(next._id) !== documentKey) throw createImmutableIdError();
     indexes.assertCanWrite(documentKey, next);
-    indexes.write(documentKey, previous, next);
-    documents.set(documentKey, next);
+    writeStored(documentKey, previous, next);
   };
 
   const removeStored = (document: Document): void => {
-    const documentKey = serializeKey(document._id);
-    indexes.write(documentKey, document, undefined);
-    documents.delete(documentKey);
+    writeStored(serializeKey(document._id), document, undefined);
   };
 
   /** Like the driver, sets a generated `_id` on the caller's document when it has none. */
@@ -217,6 +238,19 @@ export const createMemoryCollection = ({
     };
   };
 
+  const settleWrite = <Result>(
+    options: WriteOptions | undefined,
+    run: () => Result,
+  ): Promise<Result> =>
+    settle(() => {
+      undoLog = getUndoLog(options?.session);
+      try {
+        return run();
+      } finally {
+        undoLog = undefined;
+      }
+    });
+
   const assertExists = (): void => {
     if (!exists) throw createNamespaceNotFoundError(namespace);
   };
@@ -245,14 +279,14 @@ export const createMemoryCollection = ({
     dbName: databaseName,
     namespace,
 
-    insertOne: (document: Document) =>
-      settle(() => {
+    insertOne: (document: Document, options?: WriteOptions) =>
+      settleWrite(options, () => {
         const stored = toStoredDocument(assignId(document));
         insertStored(stored);
         return { acknowledged: true, insertedId: stored._id as unknown };
       }),
-    insertMany: (newDocuments: readonly Document[]) =>
-      settle(() => {
+    insertMany: (newDocuments: readonly Document[], options?: WriteOptions) =>
+      settleWrite(options, () => {
         const insertedIds = Object.fromEntries(
           newDocuments.map((document, index) => {
             const stored = toStoredDocument(assignId(document));
@@ -296,7 +330,7 @@ export const createMemoryCollection = ({
       update: MemoryUpdate,
       options: UpdateOptions = {},
     ) =>
-      settle(() =>
+      settleWrite(options, () =>
         updateMatching(
           { filter, update, arrayFilters: options.arrayFilters },
           options,
@@ -308,7 +342,7 @@ export const createMemoryCollection = ({
       update: MemoryUpdate,
       options: UpdateOptions = {},
     ) =>
-      settle(() =>
+      settleWrite(options, () =>
         updateMatching(
           { filter, update, arrayFilters: options.arrayFilters },
           options,
@@ -324,9 +358,10 @@ export const createMemoryCollection = ({
         sort,
         returnDocument = "before",
         projection,
+        session,
       }: FindOneAndUpdateOptions = {},
     ) =>
-      settle(() => {
+      settleWrite({ session }, () => {
         assertUpdate(update);
         const write: UpdateWrite = { filter, update, arrayFilters };
         const previous = findFirstStored(filter, sort);
@@ -344,23 +379,23 @@ export const createMemoryCollection = ({
         );
       }),
 
-    deleteOne: (filter?: Document) =>
-      settle(() => {
+    deleteOne: (filter?: Document, options?: WriteOptions) =>
+      settleWrite(options, () => {
         const document = findFirstStored(filter, undefined);
         if (document) removeStored(document);
         return { acknowledged: true, deletedCount: document ? 1 : 0 };
       }),
-    deleteMany: (filter?: Document) =>
-      settle(() => {
+    deleteMany: (filter?: Document, options?: WriteOptions) =>
+      settleWrite(options, () => {
         const matched = findStored(filter);
         matched.forEach(removeStored);
         return { acknowledged: true, deletedCount: matched.length };
       }),
     findOneAndDelete: (
       filter: Document,
-      { sort, projection }: FindOneAndDeleteOptions = {},
+      { sort, projection, session }: FindOneAndDeleteOptions = {},
     ) =>
-      settle(() => {
+      settleWrite({ session }, () => {
         const document = findFirstStored(filter, sort);
         if (!document) return null;
         removeStored(document);

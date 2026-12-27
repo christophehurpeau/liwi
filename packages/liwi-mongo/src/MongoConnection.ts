@@ -1,6 +1,9 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { AbstractConnection } from "liwi-store";
 import mongodb from "mongodb";
 import { Logger } from "nightingale-logger";
+import type { TransactionAttempt } from "./transactions/createTransactionAttempt.ts";
+import { createTransactionAttempt } from "./transactions/createTransactionAttempt.ts";
 
 const logger = new Logger("liwi:mongo:MongoConnection");
 
@@ -92,6 +95,8 @@ export default class MongoConnection extends AbstractConnection {
 
   private isClosed = false;
 
+  private readonly attempts = new AsyncLocalStorage<TransactionAttempt>();
+
   constructor(config: MongoClientConfig | MongoConfig | MongoUriConfig) {
     super();
 
@@ -131,6 +136,68 @@ export default class MongoConnection extends AbstractConnection {
       },
     );
     return this.connecting;
+  }
+
+  /**
+   * Runs `callback` in a transaction: every operation it does through a store of
+   * this connection is part of it, whatever the function calling it. Commits once
+   * it resolves, aborts and rejects when it rejects. The driver runs it again on a
+   * write conflict, so it must have no other side effect: do them in
+   * `afterCommit`. In a transaction, joins it. Requires a replica set.
+   */
+  async withTransaction<Result>(
+    callback: (session: mongodb.ClientSession) => Promise<Result>,
+    options?: mongodb.TransactionOptions,
+  ): Promise<Result> {
+    const currentAttempt = this.getTransactionAttempt();
+    if (currentAttempt && !currentAttempt.isEnded()) {
+      return callback(currentAttempt.session);
+    }
+
+    const client = await this.getConnection();
+    const session = client.startSession();
+    let committedAttempt: TransactionAttempt | undefined;
+    let result: Result;
+    try {
+      result = await session.withTransaction(() => {
+        const attempt = createTransactionAttempt(session);
+        committedAttempt = attempt;
+        return this.attempts.run(attempt, async () => {
+          try {
+            return await callback(session);
+          } finally {
+            await attempt.end();
+          }
+        });
+      }, options);
+    } finally {
+      await session.endSession();
+    }
+
+    committedAttempt?.getAfterCommitCallbacks().forEach((afterCommit) => {
+      try {
+        afterCommit();
+      } catch (error: unknown) {
+        // rejecting would tell that the transaction failed
+        logger.error("afterCommit callback failed", { error });
+      }
+    });
+    return result;
+  }
+
+  /** The one the caller runs in, or was started from when it has ended. */
+  getTransactionAttempt(): TransactionAttempt | undefined {
+    return this.attempts.getStore();
+  }
+
+  override isInTransaction(): boolean {
+    return this.getTransactionAttempt()?.isEnded() === false;
+  }
+
+  override afterCommit(callback: () => void): void {
+    const attempt = this.getTransactionAttempt();
+    if (attempt && !attempt.isEnded()) attempt.afterCommit(callback);
+    else callback();
   }
 
   async close(): Promise<void> {

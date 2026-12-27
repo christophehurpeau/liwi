@@ -24,6 +24,7 @@ import type {
   WriteResult,
 } from "liwi-store";
 import type {
+  ClientSession,
   Collection,
   Filter,
   FindCursor,
@@ -125,6 +126,20 @@ export default class MongoStore<
     });
   }
 
+  /** In the transaction the caller runs in, if any. */
+  private async run<Result>(
+    operation: (
+      collection: Collection<Model>,
+      options: { session?: ClientSession },
+    ) => Promise<Result>,
+  ): Promise<Result> {
+    const collection = await this.collection;
+    const attempt = this.connection.getTransactionAttempt();
+    return attempt
+      ? attempt.run((session) => operation(collection, { session }))
+      : operation(collection, {});
+  }
+
   async planIndexes({
     dropUndeclaredIndexes = true,
   }: SyncIndexesOptions = {}): Promise<MongoIndexPlan> {
@@ -207,10 +222,10 @@ export default class MongoStore<
     if (!object.created) object.created = new Date();
     if (!object.updated) object.updated = new Date();
 
-    const collection = await this.collection;
-    const { acknowledged: isAcknowledged } = await collection.insertOne(
-      // oxlint-disable-next-line typescript/no-unsafe-argument
-      object as any,
+    const { acknowledged: isAcknowledged } = await this.run(
+      (collection, options) =>
+        // oxlint-disable-next-line typescript/no-unsafe-argument
+        collection.insertOne(object as any, options),
     );
     if (!isAcknowledged) {
       throw new Error("Fail to insert");
@@ -229,11 +244,12 @@ export default class MongoStore<
     object: Model,
     options?: Options,
   ): Promise<ResultAllowingNotFound<Model, Options>> {
-    const collection = await this.collection;
-    const next = await collection.findOneAndUpdate(
-      { _id: object._id } as Filter<Model>,
-      createReplacePipeline({ ...object, updated: new Date() }),
-      { returnDocument: "after" },
+    const next = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(
+        { _id: object._id } as Filter<Model>,
+        createReplacePipeline({ ...object, updated: new Date() }),
+        { returnDocument: "after", ...sessionOptions },
+      ),
     );
     return resolveAllowingNotFound(next as Model | null, options, () =>
       createNotFoundError(object._id),
@@ -246,11 +262,12 @@ export default class MongoStore<
   ): Promise<WriteResult<Model> | undefined> {
     const replacement: Model = { ...object, updated: new Date() };
 
-    const collection = await this.collection;
-    const prev = await collection.findOneAndUpdate(
-      { _id: object._id } as Filter<Model>,
-      createReplacePipeline(replacement),
-      { returnDocument: "before" },
+    const prev = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(
+        { _id: object._id } as Filter<Model>,
+        createReplacePipeline(replacement),
+        { returnDocument: "before", ...sessionOptions },
+      ),
     );
     if (!prev) return undefined;
 
@@ -305,12 +322,12 @@ export default class MongoStore<
     const $set: Partial<typeof object> = { ...object };
     delete $set.created;
 
-    const collection = await this.collection;
-
-    const prev = await collection.findOneAndUpdate(
-      { _id: object._id } as Filter<Model>,
-      { $set, $setOnInsert } as UpdateFilter<Model>,
-      { upsert: true, returnDocument: "before" },
+    const prev = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(
+        { _id: object._id } as Filter<Model>,
+        { $set, $setOnInsert } as UpdateFilter<Model>,
+        { upsert: true, returnDocument: "before", ...sessionOptions },
+      ),
     );
 
     if (!prev) {
@@ -345,11 +362,12 @@ export default class MongoStore<
     options?: Options,
   ): Promise<ResultAllowingNotFound<Model, Options>> {
     const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
-    const collection = await this.collection;
-    const next = await collection.findOneAndUpdate(
-      { _id: key, ...criteria } as Filter<Model>,
-      update as UpdateFilter<Model>,
-      { returnDocument: "after" },
+    const next = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(
+        { _id: key, ...criteria } as Filter<Model>,
+        update as UpdateFilter<Model>,
+        { returnDocument: "after", ...sessionOptions },
+      ),
     );
     return resolveAllowingNotFound(next as Model | null, options, () =>
       createNotFoundError(key),
@@ -368,11 +386,12 @@ export default class MongoStore<
     options?: TouchUpdatedOptions,
   ): Promise<PartialUpdateResult<Model> | undefined> {
     const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
-    const collection = await this.collection;
-    const prev = await collection.findOneAndUpdate(
-      { _id: key, ...criteria } as Filter<Model>,
-      update as UpdateFilter<Model>,
-      { returnDocument: "before" },
+    const prev = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(
+        { _id: key, ...criteria } as Filter<Model>,
+        update as UpdateFilter<Model>,
+        { returnDocument: "before", ...sessionOptions },
+      ),
     );
     if (!prev) return undefined;
 
@@ -401,27 +420,34 @@ export default class MongoStore<
     options?: TouchUpdatedOptions,
   ): Promise<void> {
     const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
-    const collection = await this.collection;
-    await collection.updateMany(
-      criteria as Filter<Model>,
-      update as UpdateFilter<Model>,
+    await this.run((collection, sessionOptions) =>
+      collection.updateMany(
+        criteria as Filter<Model>,
+        update as UpdateFilter<Model>,
+        sessionOptions,
+      ),
     );
   }
 
   async deleteByKey(key: KeyValue, criteria?: Criteria<Model>): Promise<void> {
-    const collection = await this.collection;
-    await collection.deleteOne({ _id: key, ...criteria } as Filter<Model>);
+    await this.run((collection, sessionOptions) =>
+      collection.deleteOne(
+        { _id: key, ...criteria } as Filter<Model>,
+        sessionOptions,
+      ),
+    );
   }
 
   async deleteByKeyWithInfo(
     key: KeyValue,
     criteria?: Criteria<Model>,
   ): Promise<DeleteResult<Model> | undefined> {
-    const collection = await this.collection;
-    const prev = await collection.findOneAndDelete({
-      _id: key,
-      ...criteria,
-    } as Filter<Model>);
+    const prev = await this.run((collection, sessionOptions) =>
+      collection.findOneAndDelete(
+        { _id: key, ...criteria } as Filter<Model>,
+        sessionOptions,
+      ),
+    );
     if (!prev) return undefined;
 
     return { prev: prev as Model };
@@ -431,17 +457,16 @@ export default class MongoStore<
     return this.deleteByKey(object._id);
   }
 
-  deleteMany(selector: Criteria<Model>): Promise<void> {
-    return this.collection
-      .then((collection) => collection.deleteMany(selector as Filter<Model>))
-      .then(() => undefined);
+  async deleteMany(selector: Criteria<Model>): Promise<void> {
+    await this.run((collection, sessionOptions) =>
+      collection.deleteMany(selector as Filter<Model>, sessionOptions),
+    );
   }
 
-  async count(filter?: Criteria<Model>): Promise<number> {
-    const collection = await this.collection;
-    return filter
-      ? collection.countDocuments(filter as Filter<Model>)
-      : collection.countDocuments();
+  count(filter: Criteria<Model> = {}): Promise<number> {
+    return this.run((collection, sessionOptions) =>
+      collection.countDocuments(filter as Filter<Model>, sessionOptions),
+    );
   }
 
   async cursor<Result extends Partial<Model> = Model>(
@@ -450,23 +475,31 @@ export default class MongoStore<
     fields?: Fields<Model>,
   ): Promise<MongoCursor<Model, Result, KeyValue>> {
     const collection = await this.collection;
-    const findCursor = filter
-      ? collection.find<Result>(filter as Filter<Model>)
-      : (collection.find() as unknown as FindCursor<Result>);
+    const attempt = this.connection.getTransactionAttempt();
+    const findCursor: FindCursor<Result> = collection.find<Result>(
+      // oxlint-disable-next-line unicorn/no-array-method-this-argument -- not an array
+      (filter ?? {}) as Filter<Model>,
+      attempt ? { session: attempt.session } : {},
+    );
     if (sort) findCursor.sort(sort);
     if (fields) findCursor.project(fields);
-    return new MongoCursor<Model, Result, KeyValue>(this, findCursor);
+    return new MongoCursor<Model, Result, KeyValue>(
+      this,
+      findCursor,
+      attempt?.run,
+    );
   }
 
   async findByKey(
     key: KeyValue,
     criteria?: Criteria<Model>,
   ): Promise<Model | undefined> {
-    const collection = await this.collection;
-    const result = await collection.findOne<Model>({
-      _id: key,
-      ...criteria,
-    } as Filter<Model>);
+    const result = await this.run((collection, sessionOptions) =>
+      collection.findOne<Model>(
+        { _id: key, ...criteria } as Filter<Model>,
+        sessionOptions,
+      ),
+    );
     return result || undefined;
   }
 
@@ -480,10 +513,12 @@ export default class MongoStore<
     filter: Criteria<Model>,
     sort?: Sort<Model>,
   ): Promise<Model | undefined> {
-    const collection = await this.collection;
-    const result = await collection.findOne<Model>(filter as Filter<Model>, {
-      sort,
-    });
+    const result = await this.run((collection, sessionOptions) =>
+      collection.findOne<Model>(filter as Filter<Model>, {
+        sort,
+        ...sessionOptions,
+      }),
+    );
     return result || undefined;
   }
 }

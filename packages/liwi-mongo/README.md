@@ -161,6 +161,26 @@ The [`…WithInfo` variants](../liwi-store#writes-with-info) also return the pre
 
 Mongo cannot return both the before and after documents of one update, so `partialUpdateByKeyWithInfo` reads `next` back. That read may already include a later concurrent write (which emits its own change), and it finds nothing if a concurrent delete landed first: `next` is then `undefined` although the update was applied.
 
+## Transactions
+
+```ts
+await connection.withTransaction(async () => {
+  const task = await tasks.partialUpdateByKey(id, { $set: { archived: true } });
+  await archives.insertOne({ taskId: task._id });
+});
+```
+
+Every operation done through a store of this connection while the callback runs is part of the transaction, including in the functions it calls: there is no session to pass around. It commits when the callback resolves; when it rejects, everything is undone and `withTransaction` rejects with the same error. Requires a replica set (a single member is enough) or a sharded cluster.
+
+- **The callback may run several times**: the driver runs it again when it conflicts with another write. Keep other side effects (emails, HTTP calls) out of it: `connection.afterCommit(callback)` runs them once, after the commit, and never when aborted. Outside a transaction it runs them at once.
+- **Let errors go through.** A failed operation aborts the transaction on the server: catching its error and going on fails the next operation.
+- **Await every operation.** One started after the end of the transaction rejects instead of being silently done out of it. Parallel ones (`Promise.all`) work but run one after the other, as mongo requires.
+- **Subscriptions** receive the changes after the commit, and nothing when it aborts. When the driver cannot tell whether a commit succeeded, `withTransaction` rejects and nothing is emitted.
+- A transaction started inside another one joins it. Stores of another `MongoConnection` are not part of it.
+- The callback receives the `ClientSession`, for direct uses of `store.collection`: `collection.aggregate(pipeline, { session })`.
+
+`withTransaction` takes the driver's `TransactionOptions` as second argument.
+
 ## Indexes
 
 Indexes are declared on the store and applied by an explicit sync step. The declaration is validated eagerly in the constructor (empty key, a name resolving to `_id_`, duplicate names, more than one text index).
@@ -410,7 +430,7 @@ Errors carry mongod's codes where code reads them: `26` (missing collection on `
 
 Implemented driver methods:
 
-- client: `db`, `connect`, `close`, `on`
+- client: `db`, `connect`, `close`, `on`, `startSession` (`withTransaction`, `endSession`)
 - db: `collection`, `command` (`ping`, `collMod` of an index), `dropDatabase`
 - collection: `insertOne`, `insertMany`, `findOne`, `find` (`sort`, `project`, `skip`, `limit`), `countDocuments`, `estimatedDocumentCount`, `aggregate` (with `$lookup` on other collections of the database), `updateOne`, `updateMany`, `findOneAndUpdate` (`upsert`, `arrayFilters`, `sort`, `returnDocument`, `projection`), `deleteOne`, `deleteMany`, `findOneAndDelete`, `createIndex`, `createIndexes`, `listIndexes`, `indexes`, `dropIndex`, `drop`
 
@@ -420,7 +440,8 @@ Reading any other method throws `liwi-mongo/memory: collection(<name>).<method> 
 
 - `$text` queries and `$meta` sorts throw; text indexes are created and listed, not searched.
 - TTL indexes (`expireAfterSeconds`) never expire documents.
-- No transactions, sessions, change streams (`watch`) or `bulkWrite`. Options such as `session`, `writeConcern` or `collation` on a query are ignored.
+- Transactions are undone when their callback rejects, but not isolated: their writes are visible outside before the commit, and never conflict.
+- No change streams (`watch`) or `bulkWrite`. Options such as `writeConcern` or `collation` on a query are ignored.
 - Writes are never concurrent: each operation runs to completion before the next one starts. Code relying on mongod interleaving two writes is not exercised.
 - `insertMany` stops at the first error and throws it as is, not as a `MongoBulkWriteError`.
 - `$out` and `$merge` stages do not write.

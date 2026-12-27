@@ -211,7 +211,7 @@ Plain stores only implement `fetch`; subscriptions require a store wrapped by [`
 
 Implement `Store` and extend the provided abstract classes:
 
-- `AbstractConnection` — connection lifecycle.
+- `AbstractConnection` — connection lifecycle. Override `isInTransaction` and `afterCommit` when the database has transactions, so that subscriptions only see committed writes.
 - `AbstractCursor` — `next`, `nextResult`, `forEach`, `toArray`.
 - `AbstractStoreCursor` — cursor bound to a store and its key path.
 

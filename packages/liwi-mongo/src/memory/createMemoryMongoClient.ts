@@ -1,6 +1,7 @@
 import type { MongoClient } from "mongodb";
 import type { MemoryDb } from "./createMemoryDb.ts";
 import { createMemoryDb } from "./createMemoryDb.ts";
+import { createMemorySession } from "./createMemorySession.ts";
 import { guardUnsupported } from "./guardUnsupported.ts";
 
 export interface MemoryMongoClient {
@@ -31,6 +32,7 @@ export const createMemoryMongoClient = ({
   const target: Record<string, unknown> = {
     db: (databaseName: string = database) => getDb(databaseName).api,
     close: () => Promise.resolve(),
+    startSession: createMemorySession,
   };
   const client = guardUnsupported(target, "client") as unknown as MongoClient;
   target.connect = () => Promise.resolve(client);

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DeletedAfterUpdateError, NotFoundError } from "liwi-store";
-import type {
+import {
   AbstractConnection,
-  SubscribableStore,
-  UpsertResult,
+  DeletedAfterUpdateError,
+  NotFoundError,
 } from "liwi-store";
+import type { SubscribableStore, UpsertResult } from "liwi-store";
 import type { Actions } from "./SubscribeStore.ts";
 import SubscribeStore from "./SubscribeStore.ts";
 
@@ -36,6 +36,16 @@ type TestSubscribeStore = SubscribeStore<
 const created = new Date("2020-01-01");
 const updated = new Date("2021-01-01");
 
+class TestConnection extends AbstractConnection {
+  getConnection(): Promise<undefined> {
+    return Promise.resolve(undefined);
+  }
+
+  close(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
 const createSubscribeStore = (
   store: Partial<TestStore>,
 ): {
@@ -44,6 +54,7 @@ const createSubscribeStore = (
 } => {
   const subscribeStore: TestSubscribeStore = new SubscribeStore({
     keyPath: "_id",
+    connection: new TestConnection(),
     ...store,
   } as TestStore);
   const actions: Actions<TestModel>[] = [];
@@ -582,7 +593,11 @@ describe("SubscribeStore without listeners", () => {
   const createUnsubscribedStore = (
     store: Partial<TestStore>,
   ): TestSubscribeStore =>
-    new SubscribeStore({ keyPath: "_id", ...store } as TestStore);
+    new SubscribeStore({
+      keyPath: "_id",
+      connection: new TestConnection(),
+      ...store,
+    } as TestStore);
 
   const unexpected = (): Promise<never> =>
     Promise.reject(new Error("per-document path used without listeners"));
@@ -725,6 +740,7 @@ describe("SubscribeStore subscribeChangedKeys", () => {
     const object: TestModel = { _id: "1", label: "a", created, updated };
     const subscribeStore: TestSubscribeStore = new SubscribeStore({
       keyPath: "_id",
+      connection: new TestConnection(),
       insertOne: () => Promise.resolve(object),
       findAll: () => Promise.resolve([]),
     } as unknown as TestStore);
@@ -741,5 +757,41 @@ describe("SubscribeStore subscribeChangedKeys", () => {
     subscribeStore.resync();
 
     assert.deepEqual(receivedKeys, [["1"], ["1"], ["1"]]);
+  });
+});
+
+describe("SubscribeStore in a transaction", () => {
+  const createTransactionStore = () => {
+    const afterCommitCallbacks: (() => void)[] = [];
+    const connection = new TestConnection();
+    connection.isInTransaction = () => true;
+    connection.afterCommit = (callback) => {
+      afterCommitCallbacks.push(callback);
+    };
+    const subscribeStore: TestSubscribeStore = new SubscribeStore({
+      keyPath: "_id",
+      connection,
+      insertOne: () => Promise.resolve(next),
+      deleteByKeyWithInfo: () => Promise.resolve({ prev: stored }),
+    } as unknown as TestStore);
+    return { afterCommitCallbacks, subscribeStore };
+  };
+
+  it("emits its writes once committed, to the listeners there are then", async () => {
+    const { afterCommitCallbacks, subscribeStore } = createTransactionStore();
+    await subscribeStore.insertOne(next);
+    await subscribeStore.deleteByKey("1");
+    const actions: Actions<TestModel>[] = [];
+    subscribeStore.subscribe((action) => actions.push(action));
+    assert.deepEqual(actions, []);
+
+    afterCommitCallbacks.forEach((callback) => {
+      callback();
+    });
+
+    assert.deepEqual(actions, [
+      { type: "inserted", next: [next] },
+      { type: "deleted", prev: [stored] },
+    ]);
   });
 });

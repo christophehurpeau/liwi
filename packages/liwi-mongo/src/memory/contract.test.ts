@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import type { Changes } from "liwi-store";
 import { NotFoundError } from "liwi-store";
 import type { Collection, Document } from "mongodb";
@@ -54,12 +55,11 @@ const backends: Backend[] = [
     name: "mongod",
     skip: !process.env.LIWI_MONGO_INTEGRATION && "set LIWI_MONGO_INTEGRATION=1",
     connect: async () => {
-      const { MongoMemoryServer } = await import("mongodb-memory-server-core");
-      const mongod = await MongoMemoryServer.create();
+      const { MongoMemoryReplSet } = await import("mongodb-memory-server-core");
+      // transactions require a replica set
+      const mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
       const connection = new MongoConnection({
-        host: "127.0.0.1",
-        port: mongod.instanceInfo!.port,
-        database: "liwi-mongo-memory-contract",
+        uri: mongod.getUri("liwi-mongo-memory-contract"),
       });
       await connection.getConnection();
       return {
@@ -931,6 +931,167 @@ for (const backend of backends) {
               ["_id_"],
             );
           });
+        });
+      });
+
+      describe("transactions", () => {
+        const createTask = (_id: string, label = "a") => ({
+          _id,
+          label,
+          done: false,
+        });
+        const listLabels = async (store: MongoStore<Task>) => {
+          const tasks = await store.findAll({}, { _id: 1 });
+          return tasks.map(({ label }) => label);
+        };
+
+        it("commits the writes of several stores, and reads them inside", async () => {
+          const tasks = createStore();
+          const archive = createStore();
+          await tasks.insertOne(createTask("1"));
+
+          const result = await connection.withTransaction(async () => {
+            const task = await tasks.partialUpdateByKey("1", {
+              $set: { label: "b" },
+            });
+            await archive.insertOne(task);
+            await tasks.deleteByKey("1");
+            assert.equal(await tasks.count(), 0);
+            assert.deepEqual(await listLabels(archive), ["b"]);
+            return "result";
+          });
+
+          assert.equal(result, "result");
+          assert.equal(await tasks.findByKey("1"), undefined);
+          assert.deepEqual(await listLabels(archive), ["b"]);
+        });
+
+        it("undoes every write when the callback rejects", async () => {
+          const store = createStore([{ key: { email: 1 }, unique: true }]);
+          await syncIndexes(store);
+          const stored = [
+            { ...createTask("1"), email: "1" },
+            { ...createTask("2"), email: "2" },
+            { ...createTask("3"), email: "3" },
+          ];
+          for (const task of stored) await store.insertOne(task);
+          const before = await store.findAll({}, { _id: 1 });
+          const error = new Error("abort");
+
+          await assert.rejects(
+            connection.withTransaction(async () => {
+              await store.deleteByKey("1");
+              await store.insertOne({ ...createTask("4"), email: "1" });
+              await store.partialUpdateMany({}, { $set: { label: "b" } });
+              await store.replaceOne({ ...before[1]!, email: "5" });
+              await store.upsertOne({ ...createTask("6"), email: "6" });
+              await store.deleteMany({ _id: "3" });
+              throw error;
+            }),
+            error,
+          );
+
+          assert.deepEqual(await store.findAll({}, { _id: 1 }), before);
+          await getDuplicateKeyError(
+            store.insertOne({ ...createTask("7"), email: "1" }),
+          );
+          await store.insertOne({ ...createTask("8"), email: "5" });
+        });
+
+        it("runs parallel operations, cursors included", async () => {
+          const store = createStore();
+          const ids = Array.from({ length: 20 }, (_, i) => String(i + 10));
+
+          await connection.withTransaction(async () => {
+            const inserted = await Promise.all(
+              ids.map((id) => store.insertOne(createTask(id))),
+            );
+            await store.replaceSeveral(
+              inserted.map((task) => ({ ...task, label: "b" })),
+            );
+            const { meta } = await store
+              .createQueryCollection({})
+              .fetch((queryResult) => queryResult);
+            assert.equal(meta.total, 20);
+
+            const cursor = await store.cursor();
+            await cursor.forEach(async ({ _id }) => {
+              await store.partialUpdateByKey(_id, { $set: { done: true } });
+            });
+          });
+
+          assert.equal(await store.count({ label: "b", done: true }), 20);
+        });
+
+        it("joins the transaction it is started in", async () => {
+          const store = createStore();
+
+          await assert.rejects(
+            connection.withTransaction(async () => {
+              await connection.withTransaction(() =>
+                store.insertOne(createTask("1")),
+              );
+              throw new Error("abort");
+            }),
+            { message: "abort" },
+          );
+
+          assert.equal(await store.count(), 0);
+        });
+
+        it("refuses an operation which was not awaited", async () => {
+          const store = createStore();
+          let late: Promise<unknown> | undefined;
+
+          await connection.withTransaction(async () => {
+            await store.insertOne(createTask("1"));
+            late = delay(1).then(() => store.insertOne(createTask("2")));
+            late.catch(() => {});
+          });
+
+          await assert.rejects(late!, /The transaction has ended/);
+          assert.equal(await store.count(), 1);
+        });
+
+        it("emits to subscriptions once committed, nothing when aborted", async () => {
+          const subscribeStore = createMongoSubscribeStore(createStore());
+          await subscribeStore.insertOne(createTask("1"));
+          const received: Changes<string, Task[]>[] = [];
+          const subscription = subscribeStore
+            .createQueryCollection<Task, never>({ sort: { _id: 1 } })
+            .fetchAndSubscribe((error, changes) => {
+              if (error) throw error;
+              received.push(changes);
+            });
+          await subscription;
+          received.length = 0;
+          const order: string[] = [];
+
+          await connection.withTransaction(async () => {
+            await subscribeStore.insertOne(createTask("2"));
+            await subscribeStore.partialUpdateMany(
+              {},
+              { $set: { label: "b" } },
+            );
+            connection.afterCommit(() => order.push("afterCommit"));
+            assert.deepEqual(received, []);
+            order.push("callback");
+          });
+          assert.deepEqual(order, ["callback", "afterCommit"]);
+          assert.deepEqual(
+            received.map((changes) => changes.map(({ type }) => type)),
+            [["inserted"], ["updated"]],
+          );
+
+          received.length = 0;
+          await assert.rejects(
+            connection.withTransaction(async () => {
+              await subscribeStore.deleteMany({});
+              throw new Error("abort");
+            }),
+          );
+          subscription.stop();
+          assert.deepEqual(received, []);
         });
       });
 

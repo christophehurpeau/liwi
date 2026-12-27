@@ -131,7 +131,7 @@ export default class SubscribeStore<
    * a local write is harmless.
    */
   async notifyChanged(keys: KeyValue[]): Promise<void> {
-    if (keys.length === 0 || !this.hasListeners()) return;
+    if (keys.length === 0 || this.listeners.size === 0) return;
     const next = await this.store.findAll({
       [this.keyPath]: { $in: keys },
     } as Criteria<Model>);
@@ -145,10 +145,18 @@ export default class SubscribeStore<
 
   /**
    * Nobody needs `prev` without listeners: writes then go straight to the wrapped
-   * store, skipping the per-document reads and loops.
+   * store, skipping the per-document reads and loops. A transaction may gain a
+   * listener before its writes are emitted, when it is committed.
    */
   private hasListeners(): boolean {
-    return this.listeners.size > 0;
+    return this.listeners.size > 0 || this.connection.isInTransaction();
+  }
+
+  /** What a transaction writes is not stored, nor visible to a refetch, before its commit. */
+  private emitWritten(action: Actions<Model>): void {
+    this.connection.afterCommit(() => {
+      this.callSubscribed(action);
+    });
   }
 
   private async findKeys(criteria: Criteria<Model>): Promise<KeyValue[]> {
@@ -287,7 +295,7 @@ export default class SubscribeStore<
 
   async insertOne(object: ModelInsertType): Promise<Model> {
     const inserted = await this.store.insertOne(object);
-    this.callSubscribed({ type: "inserted", next: [inserted] });
+    this.emitWritten({ type: "inserted", next: [inserted] });
     return inserted;
   }
 
@@ -300,7 +308,7 @@ export default class SubscribeStore<
     if (!this.hasListeners()) return this.store.replaceOne(object, options);
 
     const change = await this.replaceOneAndGetChange(object);
-    if (change) this.callSubscribed({ type: "updated", changes: [change] });
+    if (change) this.emitWritten({ type: "updated", changes: [change] });
     return resolveAllowingNotFound(change?.[1], options, () =>
       createNotFoundError(object[this.keyPath]),
     );
@@ -319,7 +327,7 @@ export default class SubscribeStore<
     const changes = results.flatMap((result) =>
       result.status === "fulfilled" ? [result.value] : [],
     );
-    if (changes.length > 0) this.callSubscribed({ type: "updated", changes });
+    if (changes.length > 0) this.emitWritten({ type: "updated", changes });
 
     const failure = results.find(
       (result): result is PromiseRejectedResult => result.status === "rejected",
@@ -352,12 +360,12 @@ export default class SubscribeStore<
       setOnInsertPartialObject,
     );
     if (upsertedWithInfo.resolvedAs === "inserted") {
-      this.callSubscribed({
+      this.emitWritten({
         type: "inserted",
         next: [upsertedWithInfo.object],
       });
     } else {
-      this.callSubscribed({
+      this.emitWritten({
         type: "updated",
         changes: [[upsertedWithInfo.prev, upsertedWithInfo.object]],
       });
@@ -389,7 +397,7 @@ export default class SubscribeStore<
       options,
     );
     if (result?.next) {
-      this.callSubscribed({
+      this.emitWritten({
         type: "updated",
         changes: [[result.prev, result.next]],
       });
@@ -448,7 +456,7 @@ export default class SubscribeStore<
         if (result?.next) changes.push([result.prev, result.next]);
       }
     } finally {
-      if (changes.length > 0) this.callSubscribed({ type: "updated", changes });
+      if (changes.length > 0) this.emitWritten({ type: "updated", changes });
     }
   }
 
@@ -460,7 +468,7 @@ export default class SubscribeStore<
 
     const prev = await this.deleteByKeyAndGetPrev(key, criteria);
     if (!prev) return;
-    this.callSubscribed({ type: "deleted", prev: [prev] });
+    this.emitWritten({ type: "deleted", prev: [prev] });
   }
 
   deleteOne(object: Model): Promise<void> {
@@ -484,7 +492,7 @@ export default class SubscribeStore<
       const cursor = await this.store.cursor(criteria);
       const prev: Model[] = await cursor.toArray();
       await this.store.deleteMany(criteria);
-      this.callSubscribed({ type: "deleted", prev });
+      this.emitWritten({ type: "deleted", prev });
       return;
     }
 
@@ -497,7 +505,7 @@ export default class SubscribeStore<
         if (result) prev.push(result.prev);
       }
     } finally {
-      if (prev.length > 0) this.callSubscribed({ type: "deleted", prev });
+      if (prev.length > 0) this.emitWritten({ type: "deleted", prev });
     }
   }
 
