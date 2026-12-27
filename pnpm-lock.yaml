@@ -427,7 +427,7 @@ importers:
         version: link:../liwi-resources-websocket-client
       ws:
         specifier: ^8.23.4
-        version: 8.23.4(bufferutil@4.2.0)(utf-8-validate@6.2.0)
+        version: 8.23.4(bufferutil@4.3.0)(utf-8-validate@6.2.0)
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -458,7 +458,7 @@ importers:
         version: 19.0.0
       ws:
         specifier: ^8.23.4
-        version: 8.23.4(bufferutil@4.2.0)(utf-8-validate@6.2.0)
+        version: 8.23.4(bufferutil@4.3.0)(utf-8-validate@6.2.0)
     devDependencies:
       '@pob/rollup-esbuild':
         specifier: 13.0.0
@@ -480,8 +480,8 @@ importers:
         version: '@typescript/typescript6@6.0.2'
     optionalDependencies:
       bufferutil:
-        specifier: ^4.2.0
-        version: 4.2.0
+        specifier: ^4.3.0
+        version: 4.3.0
       utf-8-validate:
         specifier: ^6.2.0
         version: 6.2.0
@@ -2020,8 +2020,8 @@ packages:
     resolution: {integrity: sha512-eb33j2Ha6xgygjJ8bhI3sYaI9cLAbSaopZLRJQ5/rxk32XyBSoVVcbeHIzVGJx1SyQpyyoElkoEZgQrg+RVVoA==}
     engines: {node: '>=20.19.0'}
 
-  bufferutil@4.2.0:
-    resolution: {integrity: sha512-gyy58jET9kst2IGyBKb96a4Y2bPGTHXGyCd0/1eqIV3hr1Sz3VxtA8n7bXh8fLIuE2K6Z0Upax5a5Msx+HU1IQ==}
+  bufferutil@4.3.0:
+    resolution: {integrity: sha512-EwE0k1whEPu7R2PN5r6HW0MCNTYTeEc2comaQz5CcigOGapqNUfvdW2gdj48GhUOsFw+3jSo8Ofg42jRhlMMSg==}
     engines: {node: '>=6.14.2'}
 
   builtin-modules@5.2.0:
@@ -4696,7 +4696,7 @@ snapshots:
 
   bson@7.3.4: {}
 
-  bufferutil@4.2.0:
+  bufferutil@4.3.0:
     dependencies:
       node-gyp-build: 4.8.4
     optional: true
@@ -6278,9 +6278,9 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.4(bufferutil@4.2.0)(utf-8-validate@6.2.0):
+  ws@8.23.4(bufferutil@4.3.0)(utf-8-validate@6.2.0):
     optionalDependencies:
-      bufferutil: 4.2.0
+      bufferutil: 4.3.0
       utf-8-validate: 6.2.0
 
   yaml@2.9.1: {}
