@@ -48,6 +48,9 @@ const logUnexpectedError = (
   }
 };
 
+const isValidSubscriptionId = (subscriptionId: unknown): boolean =>
+  typeof subscriptionId === "number" && subscriptionId > 0;
+
 export const createMessageHandler = <AuthenticatedUser>(
   resourcesServerService: ResourcesServerService,
   authenticatedUser: AuthenticatedUser | null,
@@ -102,6 +105,12 @@ export const createMessageHandler = <AuthenticatedUser>(
     }
 
     const { subscriptionId } = payload;
+    if (!isValidSubscriptionId(subscriptionId)) {
+      throw new ResourcesServerError(
+        "INVALID_SUBSCRIPTION_ID",
+        "Invalid subscription id",
+      );
+    }
     if (openedSubscriptions.has(subscriptionId)) {
       const error = "Already have a watcher for this id. Cannot add a new one";
       logger.warn(error, { subscriptionId, key: payload.key });

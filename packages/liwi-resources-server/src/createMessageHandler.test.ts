@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, describe, test } from "node:test";
+import { beforeEach, describe, mock, test } from "node:test";
 import { ResourcesServerError } from "liwi-resources";
 import type { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource } from "./ServiceResource.ts";
@@ -271,6 +271,38 @@ describe("createMessageHandler", () => {
       close();
       assert.equal(query.subscription.stopped, true);
     });
+
+    for (const subscriptionId of [0, -1, "", "1", null, undefined, {}]) {
+      test(`subscriptionId ${JSON.stringify(subscriptionId)} rejects without subscribing`, async () => {
+        const query = createFakeQuery(null);
+        const subscribe = mock.method(query, "subscribe");
+        const { messageHandler } = createMessageHandler(
+          buildService({ query }),
+          null,
+          true,
+        );
+
+        await assert.rejects(
+          messageHandler(
+            {
+              id: 1,
+              type: "subscribe",
+              payload: {
+                resourceName: "posts",
+                key: "queryAll",
+                params: undefined,
+                subscriptionId,
+              },
+            } as any,
+            noopCallback,
+          ),
+          (error: unknown) =>
+            error instanceof ResourcesServerError &&
+            error.code === "INVALID_SUBSCRIPTION_ID",
+        );
+        assert.equal(subscribe.mock.callCount(), 0);
+      });
+    }
 
     test("duplicate subscriptionId rejects with ALREADY_HAVE_WATCHER", async () => {
       const query = createFakeQuery(null);
