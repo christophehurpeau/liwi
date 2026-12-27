@@ -1,3 +1,4 @@
+import { ResourcesServerError } from "liwi-resources";
 import type { BaseModel, Criteria, Sort } from "liwi-store";
 // import ResourceServerCursor from './ResourceServerCursor';
 import type { ServiceResource } from "./ServiceResource.ts";
@@ -39,7 +40,12 @@ export class ResourcesServerService {
 
   getServiceResource(key: string): ServiceResource<any, any> {
     const resource = this.serviceResources.get(key);
-    if (!resource) throw new Error(`Invalid service resource: "${key}"`);
+    if (!resource) {
+      throw new ResourcesServerError(
+        "RESOURCE_NOT_FOUND",
+        `Invalid service resource: "${key}"`,
+      );
+    }
     return resource;
   }
 

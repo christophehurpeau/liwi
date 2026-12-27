@@ -23,6 +23,11 @@ export type {
 } from "liwi-resources";
 export type { ServiceResource, SubscribeHook } from "./ServiceResource.ts";
 export type {
+  StandardSchema,
+  StandardSchemaIssue,
+  StandardSchemaResult,
+} from "./StandardSchema.ts";
+export type {
   SubscriptionAndSubscribeHook,
   SubscriptionCallback,
 } from "./createMessageHandler.ts";

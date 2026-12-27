@@ -1,12 +1,35 @@
 import type { Task, TaskSummary, TasksService } from "@todo-example/modules";
 import type { Update } from "liwi-mongo";
 import type { ServiceResource } from "liwi-resources-server";
+import { z } from "zod";
 import { tasksStore } from "../stores/tasksStores.ts";
 
+const labelSchema = z.string().trim().min(1).max(1000);
+
 export const tasksService: ServiceResource<TasksService> = {
+  paramsSchemas: {
+    queries: {
+      queryAll: z.object({
+        completed: z.boolean().optional(),
+        limit: z.int().positive().max(200),
+        page: z.int().positive(),
+      }),
+    },
+    operations: {
+      create: z.object({
+        task: z.object({ completed: z.boolean(), label: labelSchema }),
+      }),
+      patch: z.object({
+        id: z.string(),
+        patch: z.object({
+          completed: z.boolean().optional(),
+          label: labelSchema.optional(),
+        }),
+      }),
+    },
+  },
   queries: {
     queryAll: ({ completed, limit, page }) => {
-      const securedLimit = Math.min(200, limit);
       return tasksStore.createQueryCollection({
         criteria: completed == null ? {} : { completed },
         sort: { created: 1 },
@@ -17,8 +40,8 @@ export const tasksService: ServiceResource<TasksService> = {
           created,
           label,
         }),
-        limit: securedLimit,
-        skip: (page - 1) * securedLimit,
+        limit,
+        skip: (page - 1) * limit,
       });
     },
 

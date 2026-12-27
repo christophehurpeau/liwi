@@ -9,6 +9,7 @@ import { ResourcesServerError } from "liwi-resources";
 import { Logger } from "nightingale-logger";
 import type { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource, SubscribeHook } from "./ServiceResource.ts";
+import { validateParams } from "./validateParams.ts";
 
 const logger = new Logger("liwi:resources-websocket-client");
 
@@ -48,6 +49,17 @@ const logUnexpectedError = (
   }
 };
 
+/** `key` comes from the client: `constructor` and the like are not handlers */
+const findHandler = <Handler>(
+  handlers: Record<string, Handler>,
+  key: string,
+): Handler | undefined => (key in Object.prototype ? undefined : handlers[key]);
+
+interface CreatedQuery {
+  query: Query<any, any>;
+  params: unknown;
+}
+
 const isValidSubscriptionId = (subscriptionId: unknown): boolean =>
   typeof subscriptionId === "number" && subscriptionId > 0;
 
@@ -82,23 +94,34 @@ export const createMessageHandler = <AuthenticatedUser>(
   >(
     payload: ToServerQueryPayload<Key>,
     resource: Service,
-  ): Promise<Query<any, any>> => {
+  ): Promise<CreatedQuery> => {
     if (!payload.key.startsWith("query")) {
       throw new Error("Invalid query key");
     }
 
-    const result = await resource.queries[payload.key]!(
+    const createResourceQuery = findHandler(resource.queries, payload.key);
+    if (!createResourceQuery) {
+      throw new ResourcesServerError(
+        "QUERY_NOT_FOUND",
+        `Query not found: ${payload.key}`,
+      );
+    }
+
+    const params = await validateParams(
+      resource.paramsSchemas?.queries?.[payload.key],
       payload.params,
-      authenticatedUser,
     );
-    return result;
+    return {
+      query: await createResourceQuery(params, authenticatedUser),
+      params,
+    };
   };
 
   const createSubscription = (
     type: "fetchAndSubscribe" | "subscribe",
     payload: ToServerSubscribeQueryPayload,
     resource: ServiceResource<any, any>,
-    query: Query<any, any>,
+    { query, params }: CreatedQuery,
     sendSubscriptionMessage: SubscriptionCallback,
   ): PromiseLike<null> => {
     if (!openedSubscriptions) {
@@ -136,10 +159,10 @@ export const createMessageHandler = <AuthenticatedUser>(
     openedSubscriptions.set(subscriptionId, {
       subscription,
       subscribeHook,
-      params: subscribeHook ? payload.params : undefined,
+      params: subscribeHook ? params : undefined,
     });
     if (subscribeHook) {
-      subscribeHook.subscribed(authenticatedUser, payload.params);
+      subscribeHook.subscribed(authenticatedUser, params);
     }
 
     return subscription.then(() => null);
@@ -168,7 +191,7 @@ export const createMessageHandler = <AuthenticatedUser>(
         case "fetch": {
           try {
             const resource = getResource(message.payload);
-            const query = await createQuery(message.payload, resource);
+            const { query } = await createQuery(message.payload, resource);
             return await query.fetch((result) => result);
           } catch (error) {
             logUnexpectedError(error, message.type, message.payload);
@@ -178,13 +201,13 @@ export const createMessageHandler = <AuthenticatedUser>(
         case "fetchAndSubscribe": {
           try {
             const resource = getResource(message.payload);
-            const query = await createQuery(message.payload, resource);
+            const createdQuery = await createQuery(message.payload, resource);
 
             return await createSubscription(
               "fetchAndSubscribe",
               message.payload,
               resource,
-              query,
+              createdQuery,
               subscriptionCallback,
             );
           } catch (error) {
@@ -195,12 +218,12 @@ export const createMessageHandler = <AuthenticatedUser>(
         case "subscribe": {
           try {
             const resource = getResource(message.payload);
-            const query = await createQuery(message.payload, resource);
+            const createdQuery = await createQuery(message.payload, resource);
             await createSubscription(
               "subscribe",
               message.payload,
               resource,
-              query,
+              createdQuery,
               subscriptionCallback,
             );
           } catch (error) {
@@ -238,7 +261,7 @@ export const createMessageHandler = <AuthenticatedUser>(
             const resource = getResource(message.payload);
             const { operationKey, params } = message.payload;
 
-            const operation = resource.operations[operationKey];
+            const operation = findHandler(resource.operations, operationKey);
 
             if (!operation) {
               throw new ResourcesServerError(
@@ -248,7 +271,13 @@ export const createMessageHandler = <AuthenticatedUser>(
             }
 
             // awaited here so that an async failure is logged below
-            return await operation(params, authenticatedUser);
+            return await operation(
+              await validateParams(
+                resource.paramsSchemas?.operations?.[operationKey],
+                params,
+              ),
+              authenticatedUser,
+            );
           } catch (error) {
             logUnexpectedError(error, message.type, message.payload);
             throw error;

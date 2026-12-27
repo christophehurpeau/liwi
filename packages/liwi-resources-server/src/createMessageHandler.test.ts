@@ -4,6 +4,7 @@ import { ResourcesServerError } from "liwi-resources";
 import { Logger } from "nightingale-logger";
 import type { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource } from "./ServiceResource.ts";
+import type { StandardSchema } from "./StandardSchema.ts";
 import { createMessageHandler } from "./createMessageHandler.ts";
 
 const noopCallback = (): void => undefined;
@@ -52,19 +53,27 @@ interface BuildServiceOptions {
   query?: FakeQuery;
   operation?: (params: unknown, user: unknown) => unknown;
   subscribeHook?: ServiceResource<any, any>["subscribeHooks"];
+  paramsSchemas?: ServiceResource<any, any>["paramsSchemas"];
+  onQuery?: (params: unknown) => void;
 }
 
 const buildService = ({
   query,
   operation,
   subscribeHook,
+  paramsSchemas,
+  onQuery,
 }: BuildServiceOptions): ResourcesServerService => {
   const resource = {
     queries: {
-      queryAll: () => query,
+      queryAll: (params: unknown) => {
+        onQuery?.(params);
+        return query;
+      },
     },
     operations: operation ? { doThing: operation } : {},
     subscribeHooks: subscribeHook,
+    paramsSchemas,
   } as unknown as ServiceResource<any, any>;
 
   return {
@@ -76,6 +85,30 @@ const buildService = ({
     },
   } as unknown as ResourcesServerService;
 };
+
+/** accepts `{ limit: number }`, and outputs it capped, without the other keys */
+const limitSchema: StandardSchema<any, any> = {
+  "~standard": {
+    version: 1,
+    vendor: "test",
+    validate: (value) => {
+      const limit = (value as { limit?: unknown } | undefined)?.limit;
+      return typeof limit === "number"
+        ? { value: { limit: Math.min(limit, 10) } }
+        : {
+            issues: [
+              { message: "Expected a number", path: [{ key: "limit" }] },
+              { message: "Invalid value" },
+            ],
+          };
+    },
+  },
+};
+
+const isInvalidParamsError = (error: unknown): boolean =>
+  error instanceof ResourcesServerError &&
+  error.code === "INVALID_PARAMS" &&
+  error.message === "Invalid params: limit: Expected a number; Invalid value";
 
 describe("createMessageHandler", () => {
   beforeEach(() => {
@@ -216,6 +249,140 @@ describe("createMessageHandler", () => {
       (error: unknown) =>
         error instanceof ResourcesServerError &&
         error.code === "OPERATION_NOT_FOUND",
+    );
+  });
+
+  describe("paramsSchemas", () => {
+    test("a query receives the output of its schema, or is not created", async () => {
+      const received: unknown[] = [];
+      const { messageHandler } = createMessageHandler(
+        buildService({
+          query: createFakeQuery("result"),
+          onQuery: (params) => received.push(params),
+          paramsSchemas: { queries: { queryAll: limitSchema } },
+        }),
+        null,
+        false,
+      );
+      const fetchWith = (params: any): Promise<unknown> =>
+        messageHandler(
+          {
+            id: 1,
+            type: "fetch",
+            payload: { resourceName: "posts", key: "queryAll", params },
+          },
+          noopCallback,
+        );
+
+      assert.equal(await fetchWith({ limit: 50, other: 1 }), "result");
+      await assert.rejects(
+        fetchWith({ limit: { $gt: 0 } }),
+        isInvalidParamsError,
+      );
+      assert.deepEqual(received, [{ limit: 10 }]);
+    });
+
+    test("an operation receives the output of its schema, or is not run", async () => {
+      const received: unknown[] = [];
+      const { messageHandler } = createMessageHandler(
+        buildService({
+          operation: (params) => received.push(params),
+          paramsSchemas: { operations: { doThing: limitSchema } },
+        }),
+        null,
+        false,
+      );
+      const doWith = (params: any): Promise<unknown> =>
+        messageHandler(
+          {
+            id: 1,
+            type: "do",
+            payload: { resourceName: "posts", operationKey: "doThing", params },
+          },
+          noopCallback,
+        );
+
+      await doWith({ limit: 5 });
+      await assert.rejects(doWith(undefined), isInvalidParamsError);
+      assert.deepEqual(received, [{ limit: 5 }]);
+    });
+
+    test("subscribe hooks receive the output of the schema", async () => {
+      const subscribed = mock.fn();
+      const { messageHandler } = createMessageHandler(
+        buildService({
+          query: createFakeQuery(null),
+          subscribeHook: { queryAll: { subscribed, unsubscribed: () => {} } },
+          paramsSchemas: { queries: { queryAll: limitSchema } },
+        }),
+        null,
+        true,
+      );
+
+      await messageHandler(
+        {
+          id: 1,
+          type: "subscribe",
+          payload: {
+            resourceName: "posts",
+            key: "queryAll",
+            params: { limit: 50 },
+            subscriptionId: 1,
+          },
+        },
+        noopCallback,
+      );
+
+      assert.deepEqual(subscribed.mock.calls[0]!.arguments, [
+        null,
+        { limit: 10 },
+      ]);
+    });
+  });
+
+  test("fetch rejects with QUERY_NOT_FOUND for an unknown query", async () => {
+    const { messageHandler } = createMessageHandler(
+      buildService({}),
+      null,
+      false,
+    );
+    await assert.rejects(
+      messageHandler(
+        {
+          id: 1,
+          type: "fetch",
+          payload: {
+            resourceName: "posts",
+            key: "queryMissing",
+            params: undefined,
+          },
+        },
+        noopCallback,
+      ),
+      { name: "ResourcesServerError", code: "QUERY_NOT_FOUND" },
+    );
+  });
+
+  test("do does not run what an object inherits", async () => {
+    const { messageHandler } = createMessageHandler(
+      buildService({}),
+      null,
+      false,
+    );
+    await assert.rejects(
+      messageHandler(
+        {
+          id: 1,
+          type: "do",
+          payload: {
+            resourceName: "posts",
+            operationKey: "constructor",
+            params: {},
+          },
+        },
+        noopCallback,
+      ),
+      { name: "ResourcesServerError", code: "OPERATION_NOT_FOUND" },
     );
   });
 

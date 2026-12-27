@@ -90,14 +90,41 @@ Query implementations may be async, and return a query built by the store (`crea
 
 `subscribeHooks` are called when a client opens and closes a subscription for that query — useful for presence, metrics, or waking external sources. `unsubscribed` also runs when the connection closes.
 
-Params come from the client: validate and clamp them here (the example above caps `limit`).
+#### `paramsSchemas`
+
+Params come from the client, which can send anything whatever the types say: `{ owner: { $ne: null } }` where a string is expected becomes a mongo operator in a criteria. Give each query and operation taking params a schema, from any library implementing [Standard Schema](https://standardschema.dev) (zod, valibot, arktype...):
+
+```ts
+import { z } from "zod";
+
+export const tasksService: ServiceResource<TasksService> = {
+  paramsSchemas: {
+    queries: {
+      queryAll: z.object({
+        completed: z.boolean().optional(),
+        limit: z.int().positive().max(200),
+        page: z.int().positive(),
+      }),
+    },
+    operations: {
+      create: z.object({
+        task: z.object({ completed: z.boolean(), label: z.string() }),
+      }),
+    },
+  },
+  queries: {/* ... */},
+  operations: {/* ... */},
+};
+```
+
+The query, its subscribe hooks or the operation receive the output of the schema, so defaults, coercions and stripped keys apply. Params it refuses are answered `INVALID_PARAMS`, with the path and message of each issue. A query or operation without a schema receives the params as sent.
 
 ### `ResourcesServerService`
 
 ```ts
 new ResourcesServerService({ serviceResources: Map<string, ServiceResource> });
 service.addResource(key, resource);
-service.getServiceResource(key); // throws on unknown key
+service.getServiceResource(key); // throws RESOURCE_NOT_FOUND on unknown key
 ```
 
 ### `createMessageHandler(resourcesServerService, authenticatedUser, allowSubscriptions)`
@@ -154,4 +181,4 @@ import { ResourcesServerError } from "liwi-resources-server";
 throw new ResourcesServerError("TASK_NOT_FOUND", "Invalid task");
 ```
 
-`ResourcesServerError` reaches the client with its `code` and `message`. Any other error is logged (`nightingale-logger`) and returned as `INTERNAL_SERVER_ERROR`; payloads are redacted from logs when `NODE_ENV=production`.
+`ResourcesServerError` reaches the client with its `code` and `message`. The server itself uses `RESOURCE_NOT_FOUND`, `QUERY_NOT_FOUND`, `OPERATION_NOT_FOUND` and `INVALID_PARAMS`. Any other error is logged (`nightingale-logger`) and returned as `INTERNAL_SERVER_ERROR`; payloads are redacted from logs when `NODE_ENV=production`.
