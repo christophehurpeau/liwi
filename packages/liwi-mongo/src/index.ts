@@ -11,6 +11,7 @@ export {
   default as MongoConnection,
   type MongoClientConfig,
   type MongoConfig,
+  type MongoUriConfig,
 } from "./MongoConnection.ts";
 export {
   default as createMongoSubscribeStore,

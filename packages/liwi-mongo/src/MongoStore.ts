@@ -95,7 +95,7 @@ export default class MongoStore<
 
   private readonly declaredIndexes: readonly MongoIndex<Model>[];
 
-  private _collection: Collection<Model> | Promise<Collection<Model>>;
+  private opened?: { client: MongoClient; collection: Collection<Model> };
 
   constructor(
     connection: MongoConnection,
@@ -111,25 +111,18 @@ export default class MongoStore<
     this.collectionName = collectionName;
     this.declaredIndexes = indexes;
     normalizeDeclaredIndexes({ collectionName, indexes });
-
-    this._collection = connection.getConnection().then(
-      (client: MongoClient) => {
-        this._collection = client.db().collection(collectionName);
-        return this._collection;
-      },
-      (error: Error) => {
-        this._collection = Promise.reject(error);
-        return this._collection;
-      },
-    );
   }
 
   get collection(): Promise<Collection<Model>> {
-    if (this.connection.connectionFailed) {
-      return Promise.reject(new Error("MongoDB connection failed"));
-    }
-
-    return Promise.resolve(this._collection);
+    return this.connection.getConnection().then((client) => {
+      if (this.opened?.client !== client) {
+        this.opened = {
+          client,
+          collection: client.db().collection<Model>(this.collectionName),
+        };
+      }
+      return this.opened.collection;
+    });
   }
 
   async planIndexes({

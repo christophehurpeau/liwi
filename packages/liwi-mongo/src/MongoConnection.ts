@@ -11,6 +11,15 @@ export interface MongoConfig {
   user?: string;
   password?: string;
   authSource?: string;
+  /** Options of the driver's `MongoClient`: TLS, pool size, timeouts... */
+  options?: mongodb.MongoClientOptions;
+}
+
+export interface MongoUriConfig {
+  /** `mongodb://` or `mongodb+srv://`, with the database: `mongodb+srv://user:password@host/database`. */
+  uri: string;
+  /** Options of the driver's `MongoClient`: TLS, pool size, timeouts... */
+  options?: mongodb.MongoClientOptions;
 }
 
 export interface MongoClientConfig {
@@ -45,106 +54,90 @@ export const buildMongoConnectionString = ({
     authSource ? `?authSource=${encodeURIComponent(authSource)}` : ""
   }`;
 
+const redactUri = (uri: string): string =>
+  uri.replace(/\/\/[^/@]*@/, "//[redacted]@").replace(/\?.*$/s, "");
+
+const hasDatabase = (uri: string): boolean =>
+  /^mongodb(?:\+srv)?:\/\/[^/?]+\/[^?]+/.test(uri);
+
+const getUris = (
+  config: MongoConfig | MongoUriConfig,
+): { uri: string; redactedUri: string } => {
+  if ("uri" in config) {
+    // the driver would silently use the database `test`
+    if (!hasDatabase(config.uri)) throw new Error("Missing database in uri");
+    return { uri: config.uri, redactedUri: redactUri(config.uri) };
+  }
+  if (!config.database) throw new Error("Missing config database");
+  return {
+    uri: buildMongoConnectionString({ ...config, redactCredentials: false }),
+    redactedUri: buildMongoConnectionString({
+      ...config,
+      redactCredentials: true,
+    }),
+  };
+};
+
+/**
+ * Connects from its construction. When that fails, the error is logged and rejects
+ * the operations waiting for the connection; the next one tries again. Once
+ * connected, the driver reconnects by itself.
+ */
 export default class MongoConnection extends AbstractConnection {
-  _connection?: mongodb.MongoClient;
+  private readonly createClient: () => Promise<mongodb.MongoClient>;
 
-  _connecting?: Promise<mongodb.MongoClient>;
+  private client?: mongodb.MongoClient;
 
-  connectionFailed?: boolean;
+  private connecting?: Promise<mongodb.MongoClient>;
 
-  constructor(config: MongoClientConfig | MongoConfig) {
+  private isClosed = false;
+
+  constructor(config: MongoClientConfig | MongoConfig | MongoUriConfig) {
     super();
 
     if ("client" in config) {
-      this.useClient(config.client, "[client]");
+      this.createClient = () => Promise.resolve(config.client);
+      this.client = config.client;
       return;
     }
 
-    if (!config.database) {
-      throw new Error("Missing config database");
-    }
-
-    const connectionString = buildMongoConnectionString({
-      ...config,
-      redactCredentials: false,
-    });
-    const connectionStringRedacted = buildMongoConnectionString({
-      ...config,
-      redactCredentials: true,
-    });
-
-    this.connect(connectionString, connectionStringRedacted);
-  }
-
-  connect(connectionString: string, connectionStringRedacted: string): void {
-    logger.info("connecting", { connectionStringRedacted });
-
-    const connectPromise = mongodb.MongoClient.connect(connectionString)
-      .then((connection) => {
-        logger.info("connected", { connectionStringRedacted });
-        this.useClient(connection, connectionStringRedacted);
-        return connection;
-      })
-      .catch((error: unknown) => {
-        logger.info("not connected", { connectionStringRedacted });
-        console.error((error as Error).message || error);
-        // throw err;
-        process.nextTick(() => {
-          // oxlint-disable-next-line unicorn/no-process-exit
-          process.exit(1);
-        });
-
+    const { uri, redactedUri } = getUris(config);
+    this.createClient = async () => {
+      logger.info("connecting", { uri: redactedUri });
+      try {
+        const client = await mongodb.MongoClient.connect(uri, config.options);
+        logger.info("connected", { uri: redactedUri });
+        return client;
+      } catch (error: unknown) {
+        logger.error("not connected", { uri: redactedUri, error });
         throw error;
-      });
-
-    this.getConnection = () => Promise.resolve(connectPromise);
-    this._connecting = this.getConnection();
-  }
-
-  private useClient(
-    connection: mongodb.MongoClient,
-    connectionStringRedacted: string,
-  ): void {
-    connection.on("close", () => {
-      logger.warn("close", { connectionStringRedacted });
-      this.connectionFailed = true;
-      this.getConnection = () => {
-        throw new Error("MongoDB connection closed");
-      };
-    });
-    connection.on("timeout", () => {
-      logger.warn("timeout", { connectionStringRedacted });
-      this.connectionFailed = true;
-      this.getConnection = () => {
-        throw new Error("MongoDB connection timeout");
-      };
-    });
-    connection.on("reconnect", () => {
-      logger.warn("reconnect", { connectionStringRedacted });
-      this.connectionFailed = false;
-      this.getConnection = () => Promise.resolve(this._connection!);
-    });
-    connection.on("error", (err) => {
-      logger.warn("error", { connectionStringRedacted, err });
-    });
-
-    this._connection = connection;
-    this._connecting = undefined;
-    this.getConnection = () => Promise.resolve(this._connection!);
+      }
+    };
+    // already logged, and it rejects whoever needs the connection
+    this.getConnection().catch(() => {});
   }
 
   getConnection(): Promise<mongodb.MongoClient> {
-    throw new Error("call connect()");
+    if (this.isClosed) return Promise.reject(new Error("Connection closed"));
+    if (this.client) return Promise.resolve(this.client);
+    this.connecting ??= this.createClient().then(
+      (client) => {
+        this.client = client;
+        return client;
+      },
+      (error: unknown) => {
+        this.connecting = undefined;
+        throw error;
+      },
+    );
+    return this.connecting;
   }
 
   async close(): Promise<void> {
-    this.getConnection = () => Promise.reject(new Error("Connection closed"));
-    if (this._connection) {
-      await this._connection.close();
-      this._connection = undefined;
-    } else if (this._connecting) {
-      await this._connecting;
-      await this.close();
-    }
+    this.isClosed = true;
+    const client =
+      this.client ?? (await this.connecting?.catch(() => undefined));
+    this.client = undefined;
+    await client?.close();
   }
 }

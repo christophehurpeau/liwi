@@ -2,6 +2,10 @@ import "nightingale-app-console";
 import Alp from "alp-node";
 import { createWsServer } from "liwi-resources-websocket-server";
 import { resourcesServerService } from "./resources/index.ts";
+import { mongoConnection } from "./stores/index.ts";
+
+// refuse to start without a database
+await mongoConnection.getConnection();
 
 const app = new Alp();
 

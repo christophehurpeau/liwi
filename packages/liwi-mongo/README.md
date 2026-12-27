@@ -91,13 +91,32 @@ Requires MongoDB ≥ 4.2: replaces are update pipelines.
 new MongoConnection({ host, port, database, user, password });
 ```
 
-`host` defaults to `localhost` and `port` to `27017`; `database` is required. Connecting starts immediately in the constructor and is awaited lazily by store operations, so no explicit `connect()` call is needed. Credentials are redacted from logs. Call `connection.close()` on shutdown.
+`host` defaults to `localhost` and `port` to `27017`; `database` is required.
+
+```ts
+new MongoConnection({
+  uri: "mongodb+srv://user:password@cluster.example.net/app",
+  options: { maxPoolSize: 20 },
+});
+```
+
+For a replica set, Atlas, TLS or anything else a [connection string](https://www.mongodb.com/docs/manual/reference/connection-string/) covers. The uri must contain the database. `options` are the ones of the driver's `MongoClient`, and are also accepted with `host`.
+
+Connecting starts immediately in the constructor and is awaited lazily by store operations, so no explicit `connect()` call is needed. Credentials are redacted from logs. Call `connection.close()` on shutdown.
+
+When connecting fails, the error is logged and rejects the operations waiting for it; the next operation tries again, so an app started before its database recovers. The process is not exited: to refuse to start without a database, await the connection before listening.
+
+```ts
+await connection.getConnection(); // rejects when mongo cannot be reached
+```
+
+Once connected, the driver handles disconnections and reconnects by itself.
 
 ```ts
 new MongoConnection({ client });
 ```
 
-Uses a `MongoClient` you created yourself, connected or connecting: a connection string or client options `MongoConfig` does not cover, or the [in-memory client](#in-memory). `close()` closes it.
+Uses a `MongoClient` you created yourself, connected or connecting, for instance the [in-memory client](#in-memory). `close()` closes it.
 
 ## `MongoStore`
 
@@ -314,7 +333,7 @@ Changes are computed one action at a time per subscription, so a refetch is neve
 Caveats:
 
 - Writes performed outside a subscribe store (mongo shell, migrations) are not detected. Another process writing through its own subscribe store can relay its keys.
-- Updated rows of a sorted query are sent as `updated`: the client keeps their position.
+- An `updated` change does not carry a position: a client showing a sorted query sorts its items again, as `react-liwi` does. The sort fields must be in the items for that.
 - `$text` criteria cannot be matched in memory: such queries fetch correctly but never emit updates.
 - Queries returned by the subscribe store are fixed — `changeParams` throws; build a new query when parameters change.
 
