@@ -239,4 +239,28 @@ describe("createWsServer", () => {
 
     assert.equal(await request(await connectClient(), ping), pingAck);
   });
+
+  test("answers 404 on another path and closes the socket", async () => {
+    start();
+    const socket = sendRawUpgrade("/other");
+
+    const [answer] = await once(socket, "data");
+    assert.match(String(answer), /^HTTP\/1\.1 404 Not Found/);
+    await once(socket, "close");
+  });
+
+  test("leaves another path to another upgrade listener, and survives a reset", async () => {
+    start();
+    httpServer.on("upgrade", (upgradeRequest, socket) => {
+      if (upgradeRequest.url === "/other") socket.write("other");
+    });
+    const socket = sendRawUpgrade("/other");
+
+    const [answer] = await once(socket, "data");
+    assert.equal(String(answer), "other");
+    socket.resetAndDestroy();
+    await delay(20);
+
+    assert.equal(await request(await connectClient(), ping), pingAck);
+  });
 });

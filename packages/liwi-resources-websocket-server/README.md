@@ -51,7 +51,7 @@ process.on("SIGTERM", cleanup);
 
 ### `createWsServer(server, path, resourcesServerService, getAuthenticatedUser)`
 
-- `server` — the `http.Server` to attach to; upgrades on other paths are ignored, so it coexists with other websocket servers.
+- `server` — the `http.Server` to attach to; upgrades on other paths are left to the other `upgrade` listeners, so it coexists with other websocket servers, and get a 404 when there is none.
 - `path` — exact request path handled (e.g. `/ws`).
 - `resourcesServerService` — the registered resources.
 - `getAuthenticatedUser(request)` — returns the user (or a promise, or `null`) for the upgrade request; it is passed to every query and operation as `loggedInUser`. It resolves before the handshake completes. If it throws, the user is `null`.

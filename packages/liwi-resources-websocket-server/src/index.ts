@@ -35,6 +35,13 @@ const logger = new Logger("liwi:resources-websocket-server");
 const isValidMessageId = (id: unknown): boolean =>
   id == null || (typeof id === "number" && id > 0);
 
+const refuseUpgrade = (socket: net.Socket, status: "404 Not Found"): void => {
+  socket.once("finish", () => socket.destroy());
+  socket.end(
+    `HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+  );
+};
+
 export const createWsServer = <AuthenticatedUser>(
   server: http.Server,
   path: string,
@@ -230,7 +237,11 @@ export const createWsServer = <AuthenticatedUser>(
       logger.debug("socket error", { error });
     });
 
-    if (request.url !== path) return;
+    if (request.url !== path) {
+      const canAnotherListenerAnswer = server.listenerCount("upgrade") > 1;
+      if (!canAnotherListenerAnswer) refuseUpgrade(socket, "404 Not Found");
+      return;
+    }
 
     authenticateAndUpgrade(request, socket, upgradeHead).catch(
       (error: unknown) => {
