@@ -126,7 +126,7 @@ const store = new MongoStore<Model>(connection, "collectionName", {
 });
 ```
 
-The third argument is optional and currently only carries the [index declaration](#indexes).
+The third argument is optional: the [index declaration](#indexes), and `versioned` to [detect concurrent writes](#concurrent-writes).
 
 Implements the whole [`Store`](../liwi-store#store) interface (`findAll`, `findByKey`, `findOne`, `count`, `cursor`, `insertOne`, `insertMany`, `replaceOne`, `replaceSeveral`, `upsertOne`, `upsertOneWithInfo`, `partialUpdateByKey`, `partialUpdateOne`, `partialUpdateMany`, `deleteByKey`, `deleteOne`, `deleteMany`), with criteria, sorts and updates typed against the model. `Update<Model>` is re-exported for typing `$set` / `$push` payloads:
 
@@ -161,6 +161,49 @@ The [`…WithInfo` variants](../liwi-store#writes-with-info) also return the pre
 | `deleteByKeyWithInfo`        | `findOneAndDelete`                                                                                                      |
 
 Mongo cannot return both the before and after documents of one update, so `partialUpdateByKeyWithInfo` reads `next` back. That read may already include a later concurrent write (which emits its own change), and it finds nothing if a concurrent delete landed first: `next` is then `undefined` although the update was applied.
+
+## Concurrent writes
+
+Two users open the same document and save it: the second silently overwrites the first. A versioned store refuses the second.
+
+```ts
+import type { MongoBaseModel, VersionedModel } from "liwi-mongo";
+
+interface Article extends MongoBaseModel, VersionedModel {
+  title: string;
+}
+
+const articles = new MongoStore<Article>(connection, "articles", {
+  versioned: true,
+});
+```
+
+Every write increments the `_version` of the document, starting from `1`. It is optional on insert, and an update touching it throws `ProtectedFieldUpdateError`.
+
+| Write                                       | Checks the version                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `replaceOne`, `replaceSeveral`              | always, against the `_version` of the object: it overwrites everything |
+| `partialUpdateByKey`, `partialUpdateOne`    | with the `expectedVersion` option                                      |
+| `partialUpdateMany`, `upsertOne`, deletions | never                                                                  |
+
+A stale version throws `VersionConflictError`, and nothing is written. Send the `_version` to the client with the document, and take it back with the edit:
+
+```ts
+import { VersionConflictError } from "liwi-mongo";
+
+rename: async ({ id, title, version }) => {
+  try {
+    return await articles.partialUpdateByKey(id, { $set: { title } }, undefined, {
+      expectedVersion: version,
+    });
+  } catch (error) {
+    if (!(error instanceof VersionConflictError)) throw error;
+    throw new ResourcesServerError("CONFLICT", "The article has changed");
+  }
+},
+```
+
+A store with existing documents can become versioned without a migration: one without `_version` gets `1` at its next write.
 
 ## Transactions
 

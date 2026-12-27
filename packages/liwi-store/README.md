@@ -84,10 +84,16 @@ interface PartialUpdateOptions {
   touchUpdated?: boolean;
   // see "Missing documents" below
   allowNotFound?: boolean;
+  // see "Versions" below
+  expectedVersion?: number;
 }
 ```
 
-`partialUpdateMany` and `partialUpdateByKeyWithInfo` take `TouchUpdatedOptions` (`touchUpdated` only).
+`partialUpdateMany` and `partialUpdateByKeyWithInfo` do not take `allowNotFound`; `partialUpdateMany` does not take `expectedVersion` either.
+
+### Versions
+
+A model extending `VersionedModel` (`{ _version: number }`), in a store supporting it, has its writes counted by the store. A replace based on an old version, or a partial update whose `expectedVersion` is not the stored one, throws [`VersionConflictError`](#errors) and writes nothing. See [`liwi-mongo`](../liwi-mongo#concurrent-writes).
 
 ### Missing documents
 
@@ -153,6 +159,7 @@ They are exported as classes, so they can be checked with `instanceof`.
 - **`ProtectedFieldUpdateError`**: a partial update touched `created`, or touched `updated` with an operator other than `$set`, `$currentDate` or `$max` (see [`created` and `updated`](#created-and-updated)); an upsert passed `updated` in `setOnInsert`. Thrown before anything is written.
 
 - **`NotFoundError`**: the document targeted by the write does not exist, or no longer matches `criteria`. Thrown by `replaceOne`, `replaceSeveral`, `partialUpdateByKey` and `partialUpdateOne`, unless [`allowNotFound`](#missing-documents) is passed. Deletions do not throw it. It states that the document is gone.
+- **`VersionConflictError`**: the stored document changed since the [version](#versions) the write is based on. Nothing is written. Thrown whatever `allowNotFound`: the document exists.
 - **`DeletedAfterUpdateError`** extends `NotFoundError`: the partial update **was applied**, then a concurrent write deleted the document before it could be read back. The document is gone either way, so it is a `NotFoundError`; check for the subclass only when you need to know whether the update happened. Thrown by the subscribe store's `partialUpdateByKey` / `partialUpdateOne`.
 
 ## Queries

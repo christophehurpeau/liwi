@@ -37,6 +37,20 @@ describe("stampPartialUpdate", () => {
     assert.equal(stampPartialUpdate(update, undefined), update);
   });
 
+  it("increments and protects the version of a versioned store only", () => {
+    const update: Update<TestModel> = { $inc: { count: 1 } };
+
+    assert.deepEqual(stampPartialUpdate(update, undefined, true), {
+      $inc: { count: 1, _version: 1 },
+    });
+    const versionUpdate: Update<TestModel> = { $inc: { _version: 1 } };
+    assert.throws(
+      () => stampPartialUpdate(versionUpdate, undefined, true),
+      ProtectedFieldUpdateError,
+    );
+    assert.equal(stampPartialUpdate(versionUpdate, undefined), versionUpdate);
+  });
+
   it("does not mutate the caller's update", () => {
     const update = { $set: { label: "a" } };
 

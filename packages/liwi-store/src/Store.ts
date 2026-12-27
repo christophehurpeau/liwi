@@ -9,6 +9,7 @@ import type {
   Criteria,
   InsertType,
   OptionalBaseModelKeysForInsert,
+  OptionalVersionKeyForInsert,
   SetOptional,
   Sort,
   Update,
@@ -19,7 +20,13 @@ export type UpsertPartialObject<
   KeyValue extends AllowedKeyValue,
   Model extends BaseModel & Record<KeyPath, KeyValue>,
   K extends Exclude<keyof Model, KeyPath | OptionalBaseModelKeysForInsert>,
-> = SetOptional<Model, K | KeyPath | OptionalBaseModelKeysForInsert>;
+> = SetOptional<
+  Model,
+  | K
+  | KeyPath
+  | OptionalBaseModelKeysForInsert
+  | OptionalVersionKeyForInsert<Model>
+>;
 
 export type UpsertResult<Model extends BaseModel> =
   | {
@@ -82,8 +89,20 @@ export interface AllowNotFoundOptions {
   allowNotFound?: boolean;
 }
 
+export interface ExpectedVersionOptions {
+  /**
+   * The `_version` of the document the update is based on. Throws
+   * `VersionConflictError`, and writes nothing, when the stored one differs.
+   * Requires a versioned store.
+   */
+  expectedVersion?: number;
+}
+
 export interface PartialUpdateOptions
-  extends TouchUpdatedOptions, AllowNotFoundOptions {}
+  extends TouchUpdatedOptions, AllowNotFoundOptions, ExpectedVersionOptions {}
+
+export interface PartialUpdateWithInfoOptions
+  extends TouchUpdatedOptions, ExpectedVersionOptions {}
 
 /** `Model`, or `Model | undefined` when `allowNotFound` may be `true`. */
 export type ResultAllowingNotFound<
@@ -188,7 +207,7 @@ export interface Store<
     key: KeyValue,
     partialUpdate: Update<Model>,
     criteria?: Criteria<Model>,
-    options?: TouchUpdatedOptions,
+    options?: PartialUpdateWithInfoOptions,
   ) => Promise<PartialUpdateResult<Model> | undefined>;
 
   partialUpdateOne: <

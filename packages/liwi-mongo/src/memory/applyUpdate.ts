@@ -1,4 +1,4 @@
-import { updateOne } from "mingo";
+import { updateMany, updateOne } from "mingo";
 import type { Document } from "mongodb";
 import mongodb from "mongodb";
 import { cloneAsStored, cloneDocument } from "./cloneAsStored.ts";
@@ -129,7 +129,10 @@ export const applyUpdate = (
   const working = cloneDocument(document);
   const documents = [working];
   try {
-    const { modifiedCount } = updateOne(
+    // given one document either way: with a pipeline which only adds fields,
+    // `updateOne` fails to tell which ones it modified
+    const runUpdate = Array.isArray(modifier) ? updateMany : updateOne;
+    const { modifiedCount } = runUpdate(
       documents,
       isInsert ? {} : cloneDocument(filter),
       Array.isArray(modifier) ? modifier : omitIdWrite(modifier, working),

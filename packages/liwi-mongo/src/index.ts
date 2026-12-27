@@ -4,7 +4,8 @@ export type {
   MongoInsertType,
 } from "./MongoBaseModel.ts";
 
-export type { Update } from "liwi-store";
+export { VersionConflictError } from "liwi-store";
+export type { Update, VersionedModel } from "liwi-store";
 
 export { default as MongoStore, type MongoStoreOptions } from "./MongoStore.ts";
 export {

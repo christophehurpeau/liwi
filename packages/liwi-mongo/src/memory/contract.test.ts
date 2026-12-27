@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import type { Changes } from "liwi-store";
-import { NotFoundError } from "liwi-store";
+import type { Changes, VersionedModel } from "liwi-store";
+import {
+  NotFoundError,
+  ProtectedFieldUpdateError,
+  VersionConflictError,
+} from "liwi-store";
 import type { Collection, Document } from "mongodb";
 import mongodb from "mongodb";
 import type { MongoBaseModel } from "../MongoBaseModel.ts";
@@ -30,6 +34,8 @@ interface Task extends MongoBaseModel {
   items?: { key: number; value: number }[];
   dueAt?: Date;
 }
+
+type VersionedTask = Task & VersionedModel;
 
 interface Backend {
   name: string;
@@ -934,6 +940,19 @@ for (const backend of backends) {
         });
       });
 
+      it("applies a pipeline which only adds a field", async () => {
+        const collection = await getCollection(createStore());
+        await collection.insertOne({ label: "a" });
+
+        const next = await collection.findOneAndUpdate(
+          {},
+          [{ $set: { note: "b" } }],
+          { returnDocument: "after" },
+        );
+
+        assert.equal(next?.note, "b");
+      });
+
       describe("insertMany", () => {
         it("inserts with the generated fields", async () => {
           const store = createStore();
@@ -980,6 +999,189 @@ for (const backend of backends) {
           assert.deepEqual(
             change!.type === "inserted" && change!.result.map(({ _id }) => _id),
             ["1"],
+          );
+        });
+      });
+
+      describe("versioned store", () => {
+        const createVersionedStore = (): MongoStore<VersionedTask> => {
+          collectionIndex += 1;
+          return new MongoStore<VersionedTask>(
+            connection,
+            `tasks${collectionIndex}`,
+            { versioned: true },
+          );
+        };
+
+        it("every write increments the version, as returned", async () => {
+          const store = createVersionedStore();
+          const assertVersion = async (
+            task: VersionedTask | undefined,
+            version: number,
+          ): Promise<void> => {
+            assert.equal(task?._version, version);
+            assert.deepEqual(await store.findByKey("1"), task);
+          };
+
+          const inserted = await store.insertOne({
+            _id: "1",
+            label: "a",
+            done: false,
+          });
+          await assertVersion(inserted, 1);
+          const updated = await store.partialUpdateByKey(
+            "1",
+            { $set: { label: "b" }, $inc: { count: 1 } },
+            undefined,
+            { touchUpdated: false },
+          );
+          assert.equal(updated.count, 1);
+          await assertVersion(updated, 2);
+          const withInfo = await store.partialUpdateByKeyWithInfo("1", {
+            $set: { label: "c" },
+          });
+          await assertVersion(withInfo?.next, 3);
+          const replaced = await store.replaceOne(withInfo!.next!);
+          await assertVersion(replaced, 4);
+          const replacedWithInfo = await store.replaceOneWithInfo(replaced);
+          await assertVersion(replacedWithInfo?.next, 5);
+          await store.partialUpdateMany({}, { $set: { done: true } });
+          assert.equal(await store.count({ _version: 6 }), 1);
+          const upserted = await store.upsertOneWithInfo({
+            _id: "1",
+            label: "d",
+            done: true,
+            _version: 1,
+          });
+          await assertVersion(upserted.object, 7);
+          await store.deleteByKey("1");
+          await assertVersion(
+            await store.upsertOne({ _id: "1", label: "e", done: true }),
+            1,
+          );
+        });
+
+        it("replaceOne refuses an object read before another write", async () => {
+          const store = createVersionedStore();
+          const task = await store.insertOne({
+            _id: "1",
+            label: "a",
+            done: false,
+          });
+          const stored = await store.partialUpdateByKey("1", {
+            $set: { done: true },
+          });
+
+          for (const replace of [
+            () => store.replaceOne({ ...task, label: "b" }),
+            () =>
+              store.replaceOne(
+                { ...task, label: "b" },
+                { allowNotFound: true },
+              ),
+            () => store.replaceOneWithInfo({ ...task, label: "b" }),
+            () => store.replaceSeveral([{ ...task, label: "b" }]),
+            () =>
+              createMongoSubscribeStore(store).replaceOne({
+                ...task,
+                label: "b",
+              }),
+          ]) {
+            await assert.rejects(replace(), VersionConflictError);
+          }
+          assert.deepEqual(await store.findByKey("1"), stored);
+
+          await store.deleteByKey("1");
+          await assert.rejects(store.replaceOne(stored), NotFoundError);
+          assert.equal(await store.replaceOneWithInfo(stored), undefined);
+        });
+
+        it("only one of concurrent updates based on the same version is applied", async () => {
+          const store = createMongoSubscribeStore(createVersionedStore());
+          store.subscribe(() => {});
+          const { _version } = await store.insertOne({
+            _id: "1",
+            label: "a",
+            done: false,
+          });
+
+          const results = await Promise.allSettled(
+            ["b", "c", "d"].map((label) =>
+              store.partialUpdateByKey("1", { $set: { label } }, undefined, {
+                expectedVersion: _version,
+              }),
+            ),
+          );
+
+          const failures = results.filter(
+            (result) => result.status === "rejected",
+          );
+          assert.equal(failures.length, 2);
+          assert.ok(
+            failures.every(
+              ({ reason }) => reason instanceof VersionConflictError,
+            ),
+          );
+          assert.equal(await store.count({ _version: 2 }), 1);
+          await assert.rejects(
+            store.partialUpdateByKey(
+              "missing",
+              { $set: { label: "b" } },
+              undefined,
+              { expectedVersion: 1 },
+            ),
+            NotFoundError,
+          );
+        });
+
+        it("accepts documents stored before the store was versioned", async () => {
+          const store = createVersionedStore();
+          const collection =
+            (await store.collection) as unknown as Collection<Task>;
+          const date = new Date();
+          for (const _id of ["1", "2"]) {
+            await collection.insertOne({
+              _id,
+              label: "a",
+              done: false,
+              created: date,
+              updated: date,
+            });
+          }
+
+          const legacy = await store.findByKey("1");
+          const replaced = await store.replaceOne(legacy!);
+          assert.equal(replaced._version, 1);
+          await assert.rejects(store.replaceOne(legacy!), VersionConflictError);
+          const updated = await store.partialUpdateByKey("2", {
+            $set: { label: "b" },
+          });
+          assert.equal(updated._version, 1);
+        });
+
+        it("protects the version, and requires a versioned store to expect one", async () => {
+          const store = createVersionedStore();
+          await store.insertOne({ _id: "1", label: "a", done: false });
+
+          await assert.rejects(
+            store.partialUpdateByKey("1", { $set: { _version: 5 } }),
+            ProtectedFieldUpdateError,
+          );
+          await assert.rejects(
+            store.upsertOne(
+              { _id: "1", label: "a", done: false },
+              { _version: 5 },
+            ),
+            ProtectedFieldUpdateError,
+          );
+          await assert.rejects(
+            createStore().partialUpdateByKey(
+              "1",
+              { $set: { label: "b" } },
+              undefined,
+              { expectedVersion: 1 },
+            ),
+            /to be versioned/,
           );
         });
       });

@@ -1,6 +1,7 @@
 import {
   NotFoundError,
   ProtectedFieldUpdateError,
+  VersionConflictError,
   resolveAllowingNotFound,
 } from "liwi-store";
 import type {
@@ -13,6 +14,7 @@ import type {
   OptionalBaseModelKeysForInsert,
   PartialUpdateOptions,
   PartialUpdateResult,
+  PartialUpdateWithInfoOptions,
   QueryParams,
   ResultAllowingNotFound,
   Sort,
@@ -21,6 +23,7 @@ import type {
   Update,
   UpsertPartialObject,
   UpsertResult,
+  VersionedModel,
   WriteResult,
 } from "liwi-store";
 import type {
@@ -76,7 +79,17 @@ export type MongoUpsertResult<
 
 export interface MongoStoreOptions<Model extends MongoBaseModel<any>> {
   indexes?: readonly MongoIndex<Model>[];
+  /**
+   * Every write increments the `_version` of its document, `replaceOne` refuses an
+   * object based on an old one, and partial updates accept `expectedVersion`. The
+   * model must extend `VersionedModel`.
+   */
+  versioned?: Model extends VersionedModel ? boolean : never;
 }
+
+/** `undefined` for a document written before its store was versioned. */
+const getVersion = (model: object): number | null | undefined =>
+  (model as Partial<VersionedModel>)._version;
 
 export default class MongoStore<
   Model extends MongoBaseModel<KeyValue>,
@@ -96,12 +109,14 @@ export default class MongoStore<
 
   private readonly declaredIndexes: readonly MongoIndex<Model>[];
 
+  private readonly isVersioned: boolean;
+
   private opened?: { client: MongoClient; collection: Collection<Model> };
 
   constructor(
     connection: MongoConnection,
     collectionName: string,
-    { indexes = [] }: MongoStoreOptions<Model> = {},
+    { indexes = [], versioned }: MongoStoreOptions<Model> = {},
   ) {
     this.connection = connection;
 
@@ -111,6 +126,7 @@ export default class MongoStore<
 
     this.collectionName = collectionName;
     this.declaredIndexes = indexes;
+    this.isVersioned = versioned === true;
     normalizeDeclaredIndexes({ collectionName, indexes });
   }
 
@@ -246,11 +262,53 @@ export default class MongoStore<
     }
     if (!object.created) object.created = new Date();
     if (!object.updated) object.updated = new Date();
+    if (this.isVersioned) {
+      (object as Partial<VersionedModel>)._version ??= 1;
+    }
+  }
+
+  private getKeyFilter(
+    key: KeyValue,
+    criteria: Criteria<Model> | undefined,
+    { expectedVersion }: PartialUpdateWithInfoOptions = {},
+  ): Filter<Model> {
+    const filter: Record<string, unknown> = { _id: key, ...criteria };
+    if (expectedVersion !== undefined) {
+      if (!this.isVersioned) {
+        throw new Error(
+          `expectedVersion requires the store "${this.collectionName}" to be versioned`,
+        );
+      }
+      filter._version = expectedVersion;
+    }
+    return filter as Filter<Model>;
+  }
+
+  /** `null` matches a document without version, as is the object read from it. */
+  private getReplaceFilter(object: Model): Filter<Model> {
+    return {
+      _id: object._id,
+      ...(this.isVersioned ? { _version: getVersion(object) ?? null } : {}),
+    } as unknown as Filter<Model>;
+  }
+
+  /** After a write filtered by version matched nothing: is the document missing, or changed? */
+  private async assertNoVersionConflict(
+    key: KeyValue,
+    criteria?: Criteria<Model>,
+  ): Promise<void> {
+    const stored = await this.findByKey(key, criteria);
+    if (!stored) return;
+    throw new VersionConflictError(
+      `Version conflict: ${String(key)} is now at version ${getVersion(stored) ?? "none"}`,
+    );
   }
 
   /**
    * Always sets `updated` to the write time and keeps the stored `created`: the
-   * object's own `created` and `updated` are ignored. The object is not mutated.
+   * object's own `created` and `updated` are ignored. The object is not mutated. In
+   * a versioned store, throws `VersionConflictError` when the stored document is not
+   * the version the object was read at.
    */
   async replaceOne<
     Options extends AllowNotFoundOptions | undefined = undefined,
@@ -260,11 +318,17 @@ export default class MongoStore<
   ): Promise<ResultAllowingNotFound<Model, Options>> {
     const next = await this.run((collection, sessionOptions) =>
       collection.findOneAndUpdate(
-        { _id: object._id } as Filter<Model>,
-        createReplacePipeline({ ...object, updated: new Date() }),
+        this.getReplaceFilter(object),
+        createReplacePipeline(
+          { ...object, updated: new Date() },
+          this.isVersioned,
+        ),
         { returnDocument: "after", ...sessionOptions },
       ),
     );
+    if (!next && this.isVersioned) {
+      await this.assertNoVersionConflict(object._id);
+    }
     return resolveAllowingNotFound(next as Model | null, options, () =>
       createNotFoundError(object._id),
     );
@@ -278,20 +342,32 @@ export default class MongoStore<
 
     const prev = await this.run((collection, sessionOptions) =>
       collection.findOneAndUpdate(
-        { _id: object._id } as Filter<Model>,
-        createReplacePipeline(replacement),
+        this.getReplaceFilter(object),
+        createReplacePipeline(replacement, this.isVersioned),
         { returnDocument: "before", ...sessionOptions },
       ),
     );
-    if (!prev) return undefined;
+    if (!prev) {
+      if (this.isVersioned) await this.assertNoVersionConflict(object._id);
+      return undefined;
+    }
 
     const storedCreated = prev.created as Date | null | undefined;
     return {
       prev: prev as Model,
-      next: { ...replacement, created: storedCreated ?? replacement.created },
+      next: {
+        ...replacement,
+        created: storedCreated ?? replacement.created,
+        ...this.getNextVersion(prev),
+      },
     };
   }
 
+  private getNextVersion(prev: object): Partial<VersionedModel> {
+    return this.isVersioned ? { _version: (getVersion(prev) ?? 0) + 1 } : {};
+  }
+
+  /** Whatever the version of the stored document, even in a versioned store. */
   async upsertOne<
     K extends Exclude<
       keyof Model,
@@ -323,6 +399,16 @@ export default class MongoStore<
       );
     }
 
+    if (
+      this.isVersioned &&
+      setOnInsertPartialObject &&
+      "_version" in setOnInsertPartialObject
+    ) {
+      throw new ProtectedFieldUpdateError(
+        'Cannot use $setOnInsert on "_version": every write increments it',
+      );
+    }
+
     const $setOnInsert: Update<Model>["$setOnInsert"] = {
       // @ts-expect-error -- created is Date as set in BaseModel
       created: object.created || new Date(),
@@ -335,17 +421,22 @@ export default class MongoStore<
 
     const $set: Partial<typeof object> = { ...object };
     delete $set.created;
+    if (this.isVersioned) delete ($set as Partial<VersionedModel>)._version;
 
     const prev = await this.run((collection, sessionOptions) =>
       collection.findOneAndUpdate(
         { _id: object._id } as Filter<Model>,
-        { $set, $setOnInsert } as UpdateFilter<Model>,
+        {
+          $set,
+          $setOnInsert,
+          ...(this.isVersioned ? { $inc: { _version: 1 } } : {}),
+        } as UpdateFilter<Model>,
         { upsert: true, returnDocument: "before", ...sessionOptions },
       ),
     );
 
     if (!prev) {
-      Object.assign(object, $setOnInsert);
+      Object.assign(object, $setOnInsert, this.getNextVersion({}));
       return {
         resolvedAs: "inserted",
         inserted: true,
@@ -353,7 +444,11 @@ export default class MongoStore<
       };
     }
 
-    const next = { ...prev, ...toStoredValues($set) };
+    const next = {
+      ...prev,
+      ...toStoredValues($set),
+      ...this.getNextVersion(prev),
+    };
 
     return {
       resolvedAs: "updated",
@@ -375,14 +470,21 @@ export default class MongoStore<
     criteria?: Criteria<Model>,
     options?: Options,
   ): Promise<ResultAllowingNotFound<Model, Options>> {
-    const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
-    const next = await this.run((collection, sessionOptions) =>
-      collection.findOneAndUpdate(
-        { _id: key, ...criteria } as Filter<Model>,
-        update as UpdateFilter<Model>,
-        { returnDocument: "after", ...sessionOptions },
-      ),
+    const update = stampPartialUpdate(
+      partialUpdate,
+      resolveWriteTime(options),
+      this.isVersioned,
     );
+    const filter = this.getKeyFilter(key, criteria, options);
+    const next = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(filter, update as UpdateFilter<Model>, {
+        returnDocument: "after",
+        ...sessionOptions,
+      }),
+    );
+    if (!next && options?.expectedVersion !== undefined) {
+      await this.assertNoVersionConflict(key, criteria);
+    }
     return resolveAllowingNotFound(next as Model | null, options, () =>
       createNotFoundError(key),
     );
@@ -397,17 +499,26 @@ export default class MongoStore<
     key: KeyValue,
     partialUpdate: Update<Model>,
     criteria?: Criteria<Model>,
-    options?: TouchUpdatedOptions,
+    options?: PartialUpdateWithInfoOptions,
   ): Promise<PartialUpdateResult<Model> | undefined> {
-    const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
-    const prev = await this.run((collection, sessionOptions) =>
-      collection.findOneAndUpdate(
-        { _id: key, ...criteria } as Filter<Model>,
-        update as UpdateFilter<Model>,
-        { returnDocument: "before", ...sessionOptions },
-      ),
+    const update = stampPartialUpdate(
+      partialUpdate,
+      resolveWriteTime(options),
+      this.isVersioned,
     );
-    if (!prev) return undefined;
+    const filter = this.getKeyFilter(key, criteria, options);
+    const prev = await this.run((collection, sessionOptions) =>
+      collection.findOneAndUpdate(filter, update as UpdateFilter<Model>, {
+        returnDocument: "before",
+        ...sessionOptions,
+      }),
+    );
+    if (!prev) {
+      if (options?.expectedVersion !== undefined) {
+        await this.assertNoVersionConflict(key, criteria);
+      }
+      return undefined;
+    }
 
     return { prev: prev as Model, next: await this.findByKey(key) };
   }
@@ -433,7 +544,11 @@ export default class MongoStore<
     partialUpdate: Update<Model>,
     options?: TouchUpdatedOptions,
   ): Promise<void> {
-    const update = stampPartialUpdate(partialUpdate, resolveWriteTime(options));
+    const update = stampPartialUpdate(
+      partialUpdate,
+      resolveWriteTime(options),
+      this.isVersioned,
+    );
     await this.run((collection, sessionOptions) =>
       collection.updateMany(
         criteria as Filter<Model>,

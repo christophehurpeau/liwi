@@ -12,12 +12,29 @@ export interface BaseModel {
 
 export type OptionalBaseModelKeysForInsert = keyof BaseModel;
 
+/**
+ * A model whose store counts the writes of each document, to detect concurrent
+ * ones. The store alone writes `_version`.
+ */
+export interface VersionedModel {
+  _version: number;
+}
+
+/** `_version` when the model has it, else nothing. */
+export type OptionalVersionKeyForInsert<Model> = Extract<
+  keyof Model,
+  keyof VersionedModel
+>;
+
 export type AllowedKeyValue = number | string;
 
 export type InsertType<
   Model extends BaseModel & Record<KeyPath, unknown>,
   KeyPath extends keyof Model,
-> = SetOptional<Model, KeyPath | OptionalBaseModelKeysForInsert>;
+> = SetOptional<
+  Model,
+  KeyPath | OptionalBaseModelKeysForInsert | OptionalVersionKeyForInsert<Model>
+>;
 
 // export type InsertedType<T extends BaseModel> = T;
 
