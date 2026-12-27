@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type {
   AllowedKeyValue,
   Changes,
@@ -36,6 +37,11 @@ interface Memberships<KeyValue, Item> {
   inserted: Item[];
 }
 
+interface FetchedModels<Model> {
+  models: Model[];
+  total: number;
+}
+
 type LocalAction<Model> = Exclude<
   Actions<Model>,
   { type: "changed" } | { type: "resync" }
@@ -65,6 +71,12 @@ const getWrittenStates = <
   }
   return states;
 };
+
+/** the whole top-level fields: a dotted path may go through an array */
+const getSortValues = (model: object, sort: object): unknown[] =>
+  Object.keys(sort).map(
+    (path) => (model as Record<string, unknown>)[path.split(".", 1)[0]!],
+  );
 
 const toCollectionChanges = <KeyValue, Item>({
   deleted,
@@ -128,20 +140,30 @@ export default class MongoQueryCollection<
   }
 
   async fetch<T>(onFulfilled: (result: QueryResult<Item[]>) => T): Promise<T> {
-    const [result, count] = await Promise.all([
+    return onFulfilled(this.toQueryResult(await this.fetchModels()));
+  }
+
+  private async fetchModels(): Promise<FetchedModels<Model>> {
+    const [models, total] = await Promise.all([
       this.createMongoCursor().then((cursor) => cursor.toArray()),
       this.store.count(this.options.criteria),
     ]);
+    return { models, total };
+  }
 
-    return onFulfilled({
-      result: result.map(this.transformer),
-      meta: { total: count },
+  private toQueryResult({
+    models,
+    total,
+  }: FetchedModels<Model>): QueryResult<Item[]> {
+    return {
+      result: models.map(this.transformer),
+      meta: { total },
       info: {
         sort: this.options.sort,
         limit: this.options.limit,
         keyPath: this.store.keyPath,
       },
-    });
+    };
   }
 
   /**
@@ -152,8 +174,8 @@ export default class MongoQueryCollection<
    * notification leaves the client equal to a fresh fetch. A subscription opened
    * without its initial result still fetches it, to know those keys, and sends it
    * when a write raced with that fetch. With `limit` or `skip`, a document
-   * entering or leaving refetches instead: only the server knows what fills or
-   * leaves the window.
+   * entering or leaving, or moving in the order while others are out of the
+   * window, refetches instead: only the server knows what fills or leaves it.
    */
   _subscribe(
     callback: SubscribeCallback<KeyValue, Item[]>,
@@ -162,7 +184,10 @@ export default class MongoQueryCollection<
     const store = super.getSubscribeStore();
     const keyPath = this.store.keyPath;
     const testCriteria = this.createTestCriteria();
+    const { sort } = this.options;
     let sentKeys = new Set<KeyValue>();
+    // of the held documents: whether a write may move one in the order
+    let sentSortValues = new Map<KeyValue, unknown[]>();
     let total = 0;
     // false until a fetch succeeded: before, the held keys are unknown
     let isReady = false;
@@ -174,13 +199,41 @@ export default class MongoQueryCollection<
       if (!isStopped && changes.length > 0) callback(null, changes);
     };
 
-    const refetch = (): Promise<Changes<KeyValue, Item[]>> =>
-      this.fetch(({ result, meta, info }: QueryResult<Item[]>) => {
-        sentKeys = new Set(result.map((item) => item[keyPath]));
-        total = meta.total;
-        isReady = true;
-        return [{ type: "initial", initial: result, queryInfo: info, meta }];
+    const refetch = async (): Promise<Changes<KeyValue, Item[]>> => {
+      const fetched = await this.fetchModels();
+      const { result, meta, info } = this.toQueryResult(fetched);
+      sentKeys = new Set(result.map((item) => item[keyPath]));
+      if (sort && this.isWindowed()) {
+        sentSortValues = new Map(
+          fetched.models.map((model) => [
+            model[keyPath],
+            getSortValues(model, sort),
+          ]),
+        );
+      }
+      total = meta.total;
+      isReady = true;
+      return [{ type: "initial", initial: result, queryInfo: info, meta }];
+    };
+
+    const hasDocumentsOutOfWindow = (): boolean =>
+      !!this.options.skip || (!!this.options.limit && total > sentKeys.size);
+
+    /** the held documents whose sort values changed, with their new ones */
+    const getMovedSortValues = (
+      states: Map<KeyValue, Model | undefined>,
+    ): Map<KeyValue, unknown[]> => {
+      const moved = new Map<KeyValue, unknown[]>();
+      if (!sort || !this.isWindowed()) return moved;
+      states.forEach((next, key) => {
+        if (!next || !sentKeys.has(key)) return;
+        const sortValues = getSortValues(next, sort);
+        if (!isDeepStrictEqual(sortValues, sentSortValues.get(key))) {
+          moved.set(key, sortValues);
+        }
       });
+      return moved;
+    };
 
     // without its initial result, the client holds what it fetched itself: a
     // write racing with this fetch may be in neither, so the result reconciles it
@@ -199,6 +252,15 @@ export default class MongoQueryCollection<
       ) {
         return refetch().then(send);
       }
+      // a held document may now belong out of the window, and another one in it
+      const movedSortValues = getMovedSortValues(states);
+      if (movedSortValues.size > 0 && hasDocumentsOutOfWindow()) {
+        return refetch().then(send);
+      }
+
+      movedSortValues.forEach((sortValues, key) => {
+        sentSortValues.set(key, sortValues);
+      });
 
       memberships.deleted.forEach((key) => sentKeys.delete(key));
       memberships.inserted.forEach((item) => sentKeys.add(item[keyPath]));
@@ -226,7 +288,7 @@ export default class MongoQueryCollection<
       // a document the client does not hold may have left the matching set
       // (before a skipped window: shifting the page; past a limit: changing the
       // total), and neither its key nor its new state can tell
-      if (this.options.skip || (this.options.limit && total > sentKeys.size)) {
+      if (hasDocumentsOutOfWindow()) {
         const keys =
           action.type === "changed"
             ? (action.keys as KeyValue[])

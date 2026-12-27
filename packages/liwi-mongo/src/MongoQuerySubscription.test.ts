@@ -365,6 +365,80 @@ describe("MongoQueryCollection subscription edge cases", () => {
     assert.deepEqual(getInitial(received[0]!), { ids: ["1"], total: 1 });
   });
 
+  const createFirstOfTwoQuery = () =>
+    store.createQueryCollection({
+      criteria: { group: "a" },
+      sort: { rank: 1 },
+      limit: 1,
+    });
+
+  it("refetches when a held document moves past the limit", async () => {
+    const { received } = await subscribe(createFirstOfTwoQuery());
+
+    await store.partialUpdateByKey("1", { $set: { rank: 10 } });
+    await settle();
+
+    assert.equal(received.length, 1);
+    assert.deepEqual(getInitial(received[0]!), { ids: ["2"], total: 2 });
+  });
+
+  it("refetches when another process moves a held document past the limit", async () => {
+    const { received } = await subscribe(createFirstOfTwoQuery());
+
+    await mongoStore.partialUpdateByKey("1", { $set: { rank: 10 } });
+    await store.notifyChanged(["1"]);
+    await settle();
+
+    assert.equal(received.length, 1);
+    assert.deepEqual(getInitial(received[0]!), { ids: ["2"], total: 2 });
+  });
+
+  it("refetches when a held document moves before a skipped window", async () => {
+    const { received } = await subscribe(
+      store.createQueryCollection({
+        criteria: { group: "a" },
+        sort: { rank: 1 },
+        skip: 1,
+      }),
+    );
+
+    await store.partialUpdateByKey("2", { $set: { rank: 0 } });
+    await settle();
+
+    assert.equal(received.length, 1);
+    assert.deepEqual(getInitial(received[0]!), { ids: ["1"], total: 2 });
+  });
+
+  it("only updates a held document which keeps its place", async () => {
+    const { received } = await subscribe(createFirstOfTwoQuery());
+
+    await store.partialUpdateByKey("1", { $set: { rank: 1 } });
+    await settle();
+
+    assert.deepEqual(
+      received.map((changes) => changes.map(({ type }) => type)),
+      [["updated"]],
+    );
+  });
+
+  it("only updates a moved document when the limited result holds every match", async () => {
+    const { received } = await subscribe(
+      store.createQueryCollection({
+        criteria: { group: "a" },
+        sort: { rank: 1 },
+        limit: 5,
+      }),
+    );
+
+    await store.partialUpdateByKey("1", { $set: { rank: 10 } });
+    await settle();
+
+    assert.deepEqual(
+      received.map((changes) => changes.map(({ type }) => type)),
+      [["updated"]],
+    );
+  });
+
   it("does not refetch a limited result holding every match for an unrelated write", async () => {
     const { received } = await subscribe(
       store.createQueryCollection({
@@ -503,12 +577,12 @@ describe("MongoQueryCollection subscription edge cases", () => {
 
   it("ignores writes after a failed initial fetch, until a resync succeeds", async () => {
     const query = store.createQueryCollection({ criteria: { group: "a" } });
-    const fetch = query.fetch.bind(query);
-    let fetchCount = 0;
-    query.fetch = (onFulfilled) =>
-      fetchCount++ === 0
+    const count = mongoStore.count.bind(mongoStore);
+    let countCalls = 0;
+    mongoStore.count = (criteria) =>
+      countCalls++ === 0
         ? Promise.reject(new Error("initial failed"))
-        : fetch(onFulfilled);
+        : count(criteria);
     const received: ItemChanges[] = [];
 
     await assert.rejects(
