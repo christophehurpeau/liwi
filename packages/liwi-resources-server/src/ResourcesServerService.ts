@@ -1,5 +1,6 @@
 import { ResourcesServerError } from "liwi-resources";
 import type { BaseModel, Criteria, Sort } from "liwi-store";
+import type { ResourcesServerObserver } from "./ResourcesServerObserver.ts";
 // import ResourceServerCursor from './ResourceServerCursor';
 import type { ServiceResource } from "./ServiceResource.ts";
 
@@ -14,16 +15,21 @@ export interface CreateCursorOptions<Model extends BaseModel> {
 export class ResourcesServerService {
   readonly serviceResources: Map<string, ServiceResource<any, any>>;
 
+  readonly observer: ResourcesServerObserver | undefined;
+
   // readonly cursorResources: Map<string, CursorResource<any, any, any>>;
 
   constructor({
     serviceResources,
+    observer,
   }: // cursorResources = new Map(),
   {
     serviceResources: Map<string, ServiceResource<any, any>>;
+    observer?: ResourcesServerObserver;
     // cursorResources: Map<string, CursorResource<any, any, any>>;
   }) {
     this.serviceResources = serviceResources;
+    this.observer = observer;
     // this.cursorResources = cursorResources;
   }
 

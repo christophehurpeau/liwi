@@ -122,10 +122,41 @@ The query, its subscribe hooks or the operation receive the output of the schema
 ### `ResourcesServerService`
 
 ```ts
-new ResourcesServerService({ serviceResources: Map<string, ServiceResource> });
+new ResourcesServerService({ serviceResources: Map<string, ServiceResource>, observer?: ResourcesServerObserver });
 service.addResource(key, resource);
 service.getServiceResource(key); // throws RESOURCE_NOT_FOUND on unknown key
 ```
+
+#### `observer`
+
+Told what the clients do, whatever the transport, for metrics and traces:
+
+```ts
+const resourcesServerService = new ResourcesServerService({
+  serviceResources,
+  observer: {
+    onRequest: ({ type, resourceName, key, durationMs, error }) => {
+      const status = error === undefined ? "ok" : "error";
+      requestDuration.observe({ type, resourceName, key, status }, durationMs);
+    },
+    onSubscriptionOpened: ({ resourceName, key }) => {
+      openSubscriptions.inc({ resourceName, key });
+    },
+    onSubscriptionClosed: ({ resourceName, key }) => {
+      openSubscriptions.dec({ resourceName, key });
+    },
+    onSubscriptionError: ({ resourceName, key, error }) => {
+      reportError(error, { resourceName, key });
+    },
+  },
+});
+```
+
+- `onRequest`: every query fetched or subscribed to and every operation, once settled. `error` is what was thrown, a `ResourcesServerError` for an expected refusal. `resourceName` and `key` are `undefined` when they do not exist, so a client can not create metric labels.
+- `onSubscriptionOpened` / `onSubscriptionClosed`: the second is called once per first, also when the connection closes.
+- `onSubscriptionError`: an open subscription failed to compute a change.
+
+Params, results and users are not passed. An observer which throws is logged, and does not fail the request. Requests refused by the transport itself (rate limit, invalid message) are not reported.
 
 ### `createMessageHandler(resourcesServerService, authenticatedUser, allowSubscriptions, options?)`
 

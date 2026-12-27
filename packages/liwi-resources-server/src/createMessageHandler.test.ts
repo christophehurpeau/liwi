@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, mock, test } from "node:test";
 import { ResourcesServerError } from "liwi-resources";
 import { Logger } from "nightingale-logger";
-import type { ResourcesServerService } from "./ResourcesServerService.ts";
+import type {
+  RequestEvent,
+  ResourcesServerObserver,
+} from "./ResourcesServerObserver.ts";
+import { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource } from "./ServiceResource.ts";
 import type { StandardSchema } from "./StandardSchema.ts";
 import { createMessageHandler } from "./createMessageHandler.ts";
@@ -55,6 +59,7 @@ interface BuildServiceOptions {
   subscribeHook?: ServiceResource<any, any>["subscribeHooks"];
   paramsSchemas?: ServiceResource<any, any>["paramsSchemas"];
   onQuery?: (params: unknown) => void;
+  observer?: ResourcesServerObserver;
 }
 
 const buildService = ({
@@ -63,6 +68,7 @@ const buildService = ({
   subscribeHook,
   paramsSchemas,
   onQuery,
+  observer,
 }: BuildServiceOptions): ResourcesServerService => {
   const resource = {
     queries: {
@@ -76,14 +82,10 @@ const buildService = ({
     paramsSchemas,
   } as unknown as ServiceResource<any, any>;
 
-  return {
-    getServiceResource: (name: string) => {
-      if (name !== "posts") {
-        throw new Error(`Invalid service resource: ${name}`);
-      }
-      return resource;
-    },
-  } as unknown as ResourcesServerService;
+  return new ResourcesServerService({
+    serviceResources: new Map([["posts", resource]]),
+    observer,
+  });
 };
 
 /** accepts `{ limit: number }`, and outputs it capped, without the other keys */
@@ -337,6 +339,123 @@ describe("createMessageHandler", () => {
         null,
         { limit: 10 },
       ]);
+    });
+  });
+
+  describe("observer", () => {
+    const request = (
+      service: ResourcesServerService,
+      type: string,
+      payload: unknown,
+    ): Promise<unknown> =>
+      createMessageHandler(service, null, false).messageHandler(
+        { id: 1, type, payload } as any,
+        noopCallback,
+      );
+
+    test("receives requests, without the names a client makes up", async () => {
+      const events: RequestEvent[] = [];
+      const error = new Error("boom");
+      const service = buildService({
+        query: createFakeQuery(null),
+        operation: () => Promise.reject(error),
+        observer: { onRequest: (event) => events.push(event) },
+      });
+
+      await request(service, "fetch", {
+        resourceName: "posts",
+        key: "queryAll",
+      });
+      await request(service, "ping", null);
+      for (const [type, payload] of [
+        ["do", { resourceName: "posts", operationKey: "doThing" }],
+        ["do", { resourceName: "posts", operationKey: "constructor" }],
+        ["fetch", { resourceName: "made up", key: "queryAll" }],
+        ["fetch", null],
+      ] as const) {
+        await assert.rejects(request(service, type, payload));
+      }
+
+      assert.deepEqual(
+        events.map(({ type, resourceName, key }) => [type, resourceName, key]),
+        [
+          ["fetch", "posts", "queryAll"],
+          ["do", "posts", "doThing"],
+          ["do", "posts", undefined],
+          ["fetch", undefined, undefined],
+        ],
+      );
+      assert.ok(events.every(({ durationMs }) => durationMs >= 0));
+      assert.equal(events[0]!.error, undefined);
+      assert.equal(events[1]!.error, error);
+    });
+
+    test("receives each subscription opened, failing and closed once", async () => {
+      const events: unknown[] = [];
+      const query = createFakeQuery(null);
+      const { messageHandler, close } = createMessageHandler(
+        buildService({
+          query,
+          observer: {
+            onSubscriptionOpened: (event) => events.push(["opened", event]),
+            onSubscriptionError: ({ error }) => events.push(["error", error]),
+            onSubscriptionClosed: ({ key }) => events.push(["closed", key]),
+          },
+        }),
+        null,
+        true,
+      );
+      for (const subscriptionId of [1, 2]) {
+        await messageHandler(
+          {
+            id: subscriptionId,
+            type: "subscribe",
+            payload: {
+              resourceName: "posts",
+              key: "queryAll",
+              params: undefined,
+              subscriptionId,
+            },
+          },
+          noopCallback,
+        );
+      }
+      const error = new ResourcesServerError("FAILED", "failed");
+      query.subscription.callback(error, []);
+      await messageHandler(
+        { id: 3, type: "subscribe:close", payload: { subscriptionId: 1 } },
+        noopCallback,
+      );
+      close();
+      close();
+
+      const opened = ["opened", { resourceName: "posts", key: "queryAll" }];
+      assert.deepEqual(events, [
+        opened,
+        opened,
+        ["error", error],
+        ["closed", "queryAll"],
+        ["closed", "queryAll"],
+      ]);
+    });
+
+    test("does not fail a request when it throws", async () => {
+      const service = buildService({
+        query: createFakeQuery("result"),
+        observer: {
+          onRequest: () => {
+            throw new Error("metrics");
+          },
+        },
+      });
+
+      assert.equal(
+        await request(service, "fetch", {
+          resourceName: "posts",
+          key: "queryAll",
+        }),
+        "result",
+      );
     });
   });
 

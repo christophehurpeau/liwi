@@ -112,6 +112,19 @@ await connection.getConnection(); // rejects when mongo cannot be reached
 
 Once connected, the driver handles disconnections and reconnects by itself.
 
+To measure queries, use the driver's [command monitoring](https://www.mongodb.com/docs/drivers/node/current/monitoring-and-logging/monitoring/):
+
+```ts
+const connection = new MongoConnection({
+  uri,
+  options: { monitorCommands: true },
+});
+const client = await connection.getConnection();
+client.on("commandSucceeded", ({ commandName, duration }) => {
+  commandDuration.observe({ commandName }, duration);
+});
+```
+
 ```ts
 new MongoConnection({ client });
 ```

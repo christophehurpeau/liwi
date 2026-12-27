@@ -21,6 +21,13 @@ export type {
   StoreRelayBatch,
   StoreRelayService,
 } from "liwi-resources";
+export type {
+  RequestEvent,
+  ResourcesServerObserver,
+  SubscriptionClosedEvent,
+  SubscriptionErrorEvent,
+  SubscriptionEvent,
+} from "./ResourcesServerObserver.ts";
 export type { ServiceResource, SubscribeHook } from "./ServiceResource.ts";
 export type {
   StandardSchema,

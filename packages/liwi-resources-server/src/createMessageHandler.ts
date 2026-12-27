@@ -7,6 +7,7 @@ import type {
 } from "liwi-resources";
 import { ResourcesServerError } from "liwi-resources";
 import { Logger } from "nightingale-logger";
+import type { RequestEvent } from "./ResourcesServerObserver.ts";
 import type { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource, SubscribeHook } from "./ServiceResource.ts";
 import { validateParams } from "./validateParams.ts";
@@ -33,6 +34,9 @@ export interface SubscriptionAndSubscribeHook {
   subscription: QuerySubscription;
   subscribeHook?: SubscribeHook<any>;
   params?: any;
+  resourceName: string;
+  key: string;
+  openedAt: number;
 }
 
 const logUnexpectedError = (
@@ -60,6 +64,12 @@ const findHandler = <Handler>(
   key: string,
 ): Handler | undefined => (key in Object.prototype ? undefined : handlers[key]);
 
+const isRequestType = (type: string): type is RequestEvent["type"] =>
+  type === "do" ||
+  type === "fetch" ||
+  type === "fetchAndSubscribe" ||
+  type === "subscribe";
+
 interface CreatedQuery {
   query: Query<any, any>;
   params: unknown;
@@ -82,6 +92,52 @@ export const createMessageHandler = <AuthenticatedUser>(
     ? new Map<number, SubscriptionAndSubscribeHook>()
     : null;
   let isClosed = false;
+  const { observer } = resourcesServerService;
+
+  const observe = (run: () => void): void => {
+    try {
+      run();
+    } catch (error: unknown) {
+      logger.error("observer failed", { error });
+    }
+  };
+
+  const describeRequest = (
+    message: ToServerMessage,
+  ): Pick<RequestEvent, "key" | "resourceName"> => {
+    const { resourceName, key, operationKey } = message.payload as {
+      resourceName: string;
+      key?: string;
+      operationKey?: string;
+    };
+    const resource = resourcesServerService.serviceResources.get(resourceName);
+    if (!resource) return { resourceName: undefined, key: undefined };
+    const requestedKey = String(message.type === "do" ? operationKey : key);
+    const handlers: Record<string, unknown> =
+      message.type === "do" ? resource.operations : resource.queries;
+    return {
+      resourceName,
+      key: findHandler(handlers, requestedKey) ? requestedKey : undefined,
+    };
+  };
+
+  const observeRequest = (
+    message: ToServerMessage,
+    startedAt: number,
+    error: unknown,
+  ): void => {
+    const { type } = message;
+    if (!observer?.onRequest || !isRequestType(type)) return;
+    const durationMs = performance.now() - startedAt;
+    observe(() => {
+      observer.onRequest?.({
+        type,
+        ...describeRequest(message),
+        durationMs,
+        error,
+      });
+    });
+  };
 
   const getResource = (payload: {
     resourceName: string;
@@ -142,7 +198,7 @@ export const createMessageHandler = <AuthenticatedUser>(
       );
     }
 
-    const { subscriptionId } = payload;
+    const { subscriptionId, resourceName, key } = payload;
     if (!isValidSubscriptionId(subscriptionId)) {
       throw new ResourcesServerError(
         "INVALID_SUBSCRIPTION_ID",
@@ -164,6 +220,9 @@ export const createMessageHandler = <AuthenticatedUser>(
     const subscription = query[type]((error: Error | null, result: any) => {
       if (error) {
         logUnexpectedError(error, type, payload);
+        observe(() => {
+          observer?.onSubscriptionError?.({ resourceName, key, error });
+        });
       }
       sendSubscriptionMessage(subscriptionId, error, result);
     });
@@ -173,6 +232,12 @@ export const createMessageHandler = <AuthenticatedUser>(
       subscription,
       subscribeHook,
       params: subscribeHook ? params : undefined,
+      resourceName,
+      key,
+      openedAt: performance.now(),
+    });
+    observe(() => {
+      observer?.onSubscriptionOpened?.({ resourceName, key });
     });
     if (subscribeHook) {
       subscribeHook.subscribed(authenticatedUser, params);
@@ -185,10 +250,130 @@ export const createMessageHandler = <AuthenticatedUser>(
     subscription,
     subscribeHook,
     params,
+    resourceName,
+    key,
+    openedAt,
   }: SubscriptionAndSubscribeHook): void => {
     subscription.stop();
+    observe(() => {
+      observer?.onSubscriptionClosed?.({
+        resourceName,
+        key,
+        durationMs: performance.now() - openedAt,
+      });
+    });
     if (subscribeHook) {
       subscribeHook.unsubscribed(authenticatedUser, params);
+    }
+  };
+
+  const handleMessage: MessageHandler = async (
+    message,
+    subscriptionCallback,
+  ): Promise<unknown> => {
+    switch (message.type) {
+      case "fetch": {
+        try {
+          const resource = getResource(message.payload);
+          const { query } = await createQuery(message.payload, resource);
+          return await query.fetch((result) => result);
+        } catch (error) {
+          logUnexpectedError(error, message.type, message.payload);
+          throw error;
+        }
+      }
+      case "fetchAndSubscribe": {
+        try {
+          const resource = getResource(message.payload);
+          const createdQuery = await createQuery(message.payload, resource);
+
+          return await createSubscription(
+            "fetchAndSubscribe",
+            message.payload,
+            resource,
+            createdQuery,
+            subscriptionCallback,
+          );
+        } catch (error) {
+          logUnexpectedError(error, message.type, message.payload);
+          throw error;
+        }
+      }
+      case "subscribe": {
+        try {
+          const resource = getResource(message.payload);
+          const createdQuery = await createQuery(message.payload, resource);
+          await createSubscription(
+            "subscribe",
+            message.payload,
+            resource,
+            createdQuery,
+            subscriptionCallback,
+          );
+        } catch (error) {
+          logUnexpectedError(error, message.type, message.payload);
+          throw error;
+        }
+        return;
+      }
+      // case 'subscribe:changePayload': {
+      //   break;
+      // }
+      case "subscribe:close": {
+        if (!openedSubscriptions) {
+          throw new Error("Subscriptions not allowed");
+        }
+        try {
+          const { subscriptionId } = message.payload;
+          const SubscriptionAndSubscribeHook =
+            openedSubscriptions.get(subscriptionId);
+          if (!SubscriptionAndSubscribeHook) {
+            logger.warn("tried to unsubscribe non existing watcher", {
+              subscriptionId,
+            });
+          } else {
+            openedSubscriptions.delete(subscriptionId);
+            unsubscribeSubscription(SubscriptionAndSubscribeHook);
+          }
+        } catch (error) {
+          logUnexpectedError(error, message.type, message.payload);
+        }
+        return;
+      }
+      case "ping":
+        return;
+      case "do": {
+        try {
+          const resource = getResource(message.payload);
+          const { operationKey, params } = message.payload;
+
+          const operation = findHandler(resource.operations, operationKey);
+
+          if (!operation) {
+            throw new ResourcesServerError(
+              "OPERATION_NOT_FOUND",
+              `Operation not found: ${operationKey}`,
+            );
+          }
+
+          // awaited here so that an async failure is logged below
+          return await operation(
+            await validateParams(
+              resource.paramsSchemas?.operations?.[operationKey],
+              params,
+            ),
+            authenticatedUser,
+          );
+        } catch (error) {
+          logUnexpectedError(error, message.type, message.payload);
+          throw error;
+        }
+      }
+      default:
+        throw new ResourcesServerError(
+          "INVALID_MESSAGE_TYPE",
+          "Invalid message type",
+        );
     }
   };
 
@@ -197,112 +382,18 @@ export const createMessageHandler = <AuthenticatedUser>(
       isClosed = true;
       if (openedSubscriptions) {
         openedSubscriptions.forEach(unsubscribeSubscription);
+        openedSubscriptions.clear();
       }
     },
     messageHandler: async (message, subscriptionCallback): Promise<unknown> => {
-      switch (message.type) {
-        case "fetch": {
-          try {
-            const resource = getResource(message.payload);
-            const { query } = await createQuery(message.payload, resource);
-            return await query.fetch((result) => result);
-          } catch (error) {
-            logUnexpectedError(error, message.type, message.payload);
-            throw error;
-          }
-        }
-        case "fetchAndSubscribe": {
-          try {
-            const resource = getResource(message.payload);
-            const createdQuery = await createQuery(message.payload, resource);
-
-            return await createSubscription(
-              "fetchAndSubscribe",
-              message.payload,
-              resource,
-              createdQuery,
-              subscriptionCallback,
-            );
-          } catch (error) {
-            logUnexpectedError(error, message.type, message.payload);
-            throw error;
-          }
-        }
-        case "subscribe": {
-          try {
-            const resource = getResource(message.payload);
-            const createdQuery = await createQuery(message.payload, resource);
-            await createSubscription(
-              "subscribe",
-              message.payload,
-              resource,
-              createdQuery,
-              subscriptionCallback,
-            );
-          } catch (error) {
-            logUnexpectedError(error, message.type, message.payload);
-            throw error;
-          }
-          return;
-        }
-        // case 'subscribe:changePayload': {
-        //   break;
-        // }
-        case "subscribe:close": {
-          if (!openedSubscriptions) {
-            throw new Error("Subscriptions not allowed");
-          }
-          try {
-            const { subscriptionId } = message.payload;
-            const SubscriptionAndSubscribeHook =
-              openedSubscriptions.get(subscriptionId);
-            if (!SubscriptionAndSubscribeHook) {
-              logger.warn("tried to unsubscribe non existing watcher", {
-                subscriptionId,
-              });
-            } else {
-              openedSubscriptions.delete(subscriptionId);
-              unsubscribeSubscription(SubscriptionAndSubscribeHook);
-            }
-          } catch (error) {
-            logUnexpectedError(error, message.type, message.payload);
-          }
-          return;
-        }
-        case "ping":
-          return;
-        case "do": {
-          try {
-            const resource = getResource(message.payload);
-            const { operationKey, params } = message.payload;
-
-            const operation = findHandler(resource.operations, operationKey);
-
-            if (!operation) {
-              throw new ResourcesServerError(
-                "OPERATION_NOT_FOUND",
-                `Operation not found: ${operationKey}`,
-              );
-            }
-
-            // awaited here so that an async failure is logged below
-            return await operation(
-              await validateParams(
-                resource.paramsSchemas?.operations?.[operationKey],
-                params,
-              ),
-              authenticatedUser,
-            );
-          } catch (error) {
-            logUnexpectedError(error, message.type, message.payload);
-            throw error;
-          }
-        }
-        default:
-          throw new ResourcesServerError(
-            "INVALID_MESSAGE_TYPE",
-            "Invalid message type",
-          );
+      const startedAt = performance.now();
+      try {
+        const result = await handleMessage(message, subscriptionCallback);
+        observeRequest(message, startedAt, undefined);
+        return result;
+      } catch (error: unknown) {
+        observeRequest(message, startedAt, error);
+        throw error;
       }
     },
   };
