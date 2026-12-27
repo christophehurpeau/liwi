@@ -18,6 +18,7 @@ minimumReleaseAgeExclude:
   - nightingale-types
   - alp-node
   - error-html
+  - router-segments
   - object-properties
   - alp-rollup-plugin-config@4.4.0
 nodeLinker: hoisted
