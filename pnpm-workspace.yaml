@@ -16,6 +16,7 @@ minimumReleaseAgeExclude:
   - nightingale-logger
   - nightingale-levels
   - nightingale-types
+  - alp-node
   - alp-rollup-plugin-config@4.4.0
 nodeLinker: hoisted
 packages:
