@@ -47,9 +47,10 @@ describe("createWsServer", () => {
     uncaughtErrors.push(error);
   };
   let httpServer: Server;
-  let wsServer: ResourcesWebsocketServer;
+  let wsServer: ResourcesWebsocketServer<string>;
   let port: number;
   let emitToSubscriber: SubscribeCallback | undefined;
+  let stoppedSubscriptions = 0;
   const clients: WebSocket[] = [];
   const sockets: Socket[] = [];
 
@@ -58,7 +59,11 @@ describe("createWsServer", () => {
       queryAll: () => ({
         subscribe: (callback: SubscribeCallback) => {
           emitToSubscriber = callback;
-          return Object.assign(Promise.resolve(), { stop: () => {} });
+          return Object.assign(Promise.resolve(), {
+            stop: () => {
+              stoppedSubscriptions++;
+            },
+          });
         },
       }),
     },
@@ -82,14 +87,16 @@ describe("createWsServer", () => {
     );
   };
 
-  const createClient = (): WebSocket => {
-    const client = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+  const createClient = (user?: string): WebSocket => {
+    const client = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+      headers: user === undefined ? {} : { "x-user": user },
+    });
     clients.push(client);
     return client;
   };
 
-  const connectClient = async (): Promise<WebSocket> => {
-    const client = createClient();
+  const connectClient = async (user?: string): Promise<WebSocket> => {
+    const client = createClient(user);
     const [message] = await once(client, "message");
     assert.equal(String(message), "connection-ack");
     return client;
@@ -136,6 +143,7 @@ describe("createWsServer", () => {
   beforeEach(async () => {
     uncaughtErrors = [];
     emitToSubscriber = undefined;
+    stoppedSubscriptions = 0;
     httpServer = createServer();
     httpServer.listen(0, "127.0.0.1");
     await once(httpServer, "listening");
@@ -257,6 +265,72 @@ describe("createWsServer", () => {
     start(() => "user", { requireAuthenticatedUser: true });
 
     assert.equal(await request(await connectClient(), ping), pingAck);
+  });
+
+  const getUserFromHeader = (upgradeRequest: IncomingMessage): string | null =>
+    (upgradeRequest.headers["x-user"] as string | undefined) ?? null;
+
+  test("closeUserConnections closes every connection of the user, and only those", async () => {
+    start(getUserFromHeader);
+    const aliceClients = [
+      await connectClient("alice"),
+      await connectClient("alice"),
+    ];
+    const bobClient = await connectClient("bob");
+    const anonymousClient = await connectClient();
+    await request(
+      aliceClients[0]!,
+      '["subscribe",1,{"resourceName":"posts","key":"queryAll","subscriptionId":1}]',
+    );
+    const aliceCloses = aliceClients.map((client) => once(client, "close"));
+    const testedUsers: string[] = [];
+
+    wsServer.closeUserConnections((user) => {
+      testedUsers.push(user);
+      return user === "alice";
+    });
+
+    await Promise.all(aliceCloses);
+    assert.deepEqual(testedUsers, ["alice", "alice", "bob"]);
+    assert.equal(stoppedSubscriptions, 1);
+    assert.equal(await request(bobClient, ping), pingAck);
+    assert.equal(await request(anonymousClient, ping), pingAck);
+  });
+
+  test("closeUserConnections lets the user connect again", async () => {
+    start(getUserFromHeader);
+    const client = await connectClient("alice");
+    const closed = once(client, "close");
+    wsServer.closeUserConnections((user) => user === "alice");
+    await closed;
+
+    assert.equal(await request(await connectClient("alice"), ping), pingAck);
+  });
+
+  const isAliceAcceptedWhenClosing = async (
+    closedUser: string,
+  ): Promise<boolean> => {
+    const authentication = createDeferredUser();
+    start(() => authentication.promise);
+    const client = createClient();
+    const accepted = once(client, "open").then(
+      () => true,
+      () => false,
+    );
+    await once(httpServer, "upgrade");
+
+    wsServer.closeUserConnections((user) => user === closedUser);
+    authentication.resolve("alice");
+
+    return accepted;
+  };
+
+  test("closeUserConnections refuses a connection of the user still authenticating", async () => {
+    assert.equal(await isAliceAcceptedWhenClosing("alice"), false);
+  });
+
+  test("closeUserConnections accepts a connection of another user still authenticating", async () => {
+    assert.equal(await isAliceAcceptedWhenClosing("bob"), true);
   });
 
   test("maxPayload closes a connection sending a larger message", async () => {
