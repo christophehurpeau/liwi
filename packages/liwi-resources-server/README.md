@@ -106,7 +106,7 @@ Returns `{ messageHandler, close }` for one client connection.
 
 - `messageHandler(message, subscriptionCallback)` handles a `ToServerMessage` and resolves the value to ack. `subscriptionCallback(subscriptionId, error, result)` is called for every subscription push.
 - `allowSubscriptions: false` rejects `subscribe` / `fetchAndSubscribe` (used by the direct client).
-- `close()` stops every subscription opened by that connection and runs the matching `unsubscribed` hooks. Always call it when the connection ends.
+- `close()` stops every subscription opened by that connection and runs the matching `unsubscribed` hooks. A subscription whose query is still being created is refused. Always call it when the connection ends.
 
 Transports own encoding, ids and auth; this handler is transport-agnostic.
 

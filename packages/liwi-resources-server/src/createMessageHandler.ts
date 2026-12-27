@@ -62,6 +62,7 @@ export const createMessageHandler = <AuthenticatedUser>(
   const openedSubscriptions = allowSubscriptions
     ? new Map<number, SubscriptionAndSubscribeHook>()
     : null;
+  let isClosed = false;
 
   const getResource = (payload: {
     resourceName: string;
@@ -102,6 +103,13 @@ export const createMessageHandler = <AuthenticatedUser>(
   ): PromiseLike<null> => {
     if (!openedSubscriptions) {
       throw new Error("Subscriptions not allowed");
+    }
+    // the connection may close while the query is being created
+    if (isClosed) {
+      throw new ResourcesServerError(
+        "CONNECTION_CLOSED",
+        "Connection is closed",
+      );
     }
 
     const { subscriptionId } = payload;
@@ -150,6 +158,7 @@ export const createMessageHandler = <AuthenticatedUser>(
 
   return {
     close: () => {
+      isClosed = true;
       if (openedSubscriptions) {
         openedSubscriptions.forEach(unsubscribeSubscription);
       }

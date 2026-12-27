@@ -304,6 +304,39 @@ describe("createMessageHandler", () => {
       });
     }
 
+    test("does not subscribe when closed while the query is being created", async () => {
+      const query = createFakeQuery(null);
+      const subscribe = mock.method(query, "subscribe");
+      const { messageHandler, close } = createMessageHandler(
+        buildService({ query }),
+        null,
+        true,
+      );
+
+      const subscribing = messageHandler(
+        {
+          id: 1,
+          type: "subscribe",
+          payload: {
+            resourceName: "posts",
+            key: "queryAll",
+            params: undefined,
+            subscriptionId: 1,
+          },
+        },
+        noopCallback,
+      );
+      close();
+
+      await assert.rejects(
+        subscribing,
+        (error: unknown) =>
+          error instanceof ResourcesServerError &&
+          error.code === "CONNECTION_CLOSED",
+      );
+      assert.equal(subscribe.mock.callCount(), 0);
+    });
+
     test("duplicate subscriptionId rejects with ALREADY_HAVE_WATCHER", async () => {
       const query = createFakeQuery(null);
       const { messageHandler } = createMessageHandler(
