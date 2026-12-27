@@ -215,13 +215,7 @@ export default class MongoStore<
   }
 
   async insertOne(object: MongoInsertType<Model>): Promise<Model> {
-    if (!object._id) {
-      object._id = new mongodb.ObjectId().toString() as Model["_id"];
-    }
-
-    if (!object.created) object.created = new Date();
-    if (!object.updated) object.updated = new Date();
-
+    this.prepareInsert(object);
     const { acknowledged: isAcknowledged } = await this.run(
       (collection, options) =>
         // oxlint-disable-next-line typescript/no-unsafe-argument
@@ -232,6 +226,26 @@ export default class MongoStore<
     }
 
     return object as Model;
+  }
+
+  /** One command. Like `insertOne`, mutates and returns the objects. */
+  async insertMany(objects: MongoInsertType<Model>[]): Promise<Model[]> {
+    if (objects.length === 0) return [];
+    objects.forEach((object) => {
+      this.prepareInsert(object);
+    });
+    await this.run((collection, sessionOptions) =>
+      collection.insertMany(objects as any[], sessionOptions),
+    );
+    return objects as Model[];
+  }
+
+  private prepareInsert(object: MongoInsertType<Model>): void {
+    if (!object._id) {
+      object._id = new mongodb.ObjectId().toString() as Model["_id"];
+    }
+    if (!object.created) object.created = new Date();
+    if (!object.updated) object.updated = new Date();
   }
 
   /**

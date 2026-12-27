@@ -141,6 +141,13 @@ export interface Store<
 
   insertOne: (object: ModelInsertType) => Promise<Model>;
 
+  /**
+   * Inserts in order, and rejects at the first failure: the previous objects are
+   * then inserted, unless in a transaction. Optional, so that existing
+   * implementations keep compiling.
+   */
+  insertMany?: (objects: ModelInsertType[]) => Promise<Model[]>;
+
   replaceOne: <Options extends AllowNotFoundOptions | undefined = undefined>(
     object: Model,
     options?: Options,

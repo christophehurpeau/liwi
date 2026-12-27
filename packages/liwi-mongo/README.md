@@ -81,7 +81,7 @@ interface MongoBaseModel<KeyValue extends AllowedKeyValue = string> {
 }
 ```
 
-The key path is always `_id`. `MongoInsertType<Model>` makes `_id`, `created` and `updated` optional. Every write sets `updated` to the write time from the app clock, and an update or a replace never changes `created`: see [`created` and `updated`](../liwi-store#created-and-updated) for the rule of each method. `insertOne` and `upsertOne` mutate and return the object you passed; `replaceOne` leaves it untouched and returns the stored document.
+The key path is always `_id`. `MongoInsertType<Model>` makes `_id`, `created` and `updated` optional. Every write sets `updated` to the write time from the app clock, and an update or a replace never changes `created`: see [`created` and `updated`](../liwi-store#created-and-updated) for the rule of each method. `insertOne`, `insertMany` and `upsertOne` mutate and return the object you passed; `replaceOne` leaves it untouched and returns the stored document.
 
 Requires MongoDB ≥ 4.2: replaces are update pipelines.
 
@@ -128,7 +128,7 @@ const store = new MongoStore<Model>(connection, "collectionName", {
 
 The third argument is optional and currently only carries the [index declaration](#indexes).
 
-Implements the whole [`Store`](../liwi-store#store) interface (`findAll`, `findByKey`, `findOne`, `count`, `cursor`, `insertOne`, `replaceOne`, `replaceSeveral`, `upsertOne`, `upsertOneWithInfo`, `partialUpdateByKey`, `partialUpdateOne`, `partialUpdateMany`, `deleteByKey`, `deleteOne`, `deleteMany`), with criteria, sorts and updates typed against the model. `Update<Model>` is re-exported for typing `$set` / `$push` payloads:
+Implements the whole [`Store`](../liwi-store#store) interface (`findAll`, `findByKey`, `findOne`, `count`, `cursor`, `insertOne`, `insertMany`, `replaceOne`, `replaceSeveral`, `upsertOne`, `upsertOneWithInfo`, `partialUpdateByKey`, `partialUpdateOne`, `partialUpdateMany`, `deleteByKey`, `deleteOne`, `deleteMany`), with criteria, sorts and updates typed against the model. `Update<Model>` is re-exported for typing `$set` / `$push` payloads:
 
 ```ts
 import type { Update } from "liwi-mongo";
@@ -147,6 +147,7 @@ The plain methods do one round trip and do not read the previous document:
 | `partialUpdateByKey` | `findOneAndUpdate` with `returnDocument: "after"`                     | throws `NotFoundError`, or `undefined` with `allowNotFound` |
 | `partialUpdateMany`  | one `updateMany`; every document gets the same `updated`              | —                                                           |
 | `replaceOne`         | `findOneAndUpdate` with a replace pipeline, `returnDocument: "after"` | throws `NotFoundError`, or `undefined` with `allowNotFound` |
+| `insertMany`         | one ordered `insertMany`; stops at the first failure                  | —                                                           |
 | `deleteByKey`        | `deleteOne`                                                           | no-op                                                       |
 
 The replace pipeline is `$replaceWith` of the object (wrapped in `$literal`, so string values starting with `$` stay data) merged with the stored `created`. A plain `replaceOne` command could not keep `created`.

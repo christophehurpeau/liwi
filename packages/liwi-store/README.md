@@ -50,6 +50,7 @@ interface BaseModel {
 | `count(criteria?)`                                                           | Number of matching models                                                                     |
 | `cursor(criteria?, sort?)`                                                   | An `AbstractStoreCursor`                                                                      |
 | `insertOne(object)`                                                          | Inserts, returns the model with `created` / `updated` set                                     |
+| `insertMany(objects)`                                                        | Inserts in order, stops at the first failure; optional for an implementation                  |
 | `replaceOne(object, options?)` / `replaceSeveral(objects)`                   | Full replace; throws [`NotFoundError`](#errors) when a key does not exist                     |
 | `upsertOne(object, setOnInsert?)`                                            | Inserts or updates; `upsertOneWithInfo` returns an `UpsertResult` (below)                     |
 | `partialUpdateByKey(key, update, criteria?, options?)`                       | Partial update by key, returns the updated model; throws `NotFoundError` when nothing matches |
@@ -65,7 +66,7 @@ interface BaseModel {
 
 | Write                           | `updated`                                                         | `created`                                         |
 | ------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
-| `insertOne`                     | set unless the object has one                                     | set unless the object has one                     |
+| `insertOne` / `insertMany`      | set unless the object has one                                     | set unless the object has one                     |
 | `upsertOne(WithInfo)`           | set unless the object has one                                     | set on insert only                                |
 | `replaceOne` / `replaceSeveral` | always set                                                        | the stored value is kept, the object's is ignored |
 | `partialUpdate*`                | set, unless the update sets it or `touchUpdated: false` is passed | can not be updated                                |

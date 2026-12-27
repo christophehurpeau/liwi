@@ -26,6 +26,7 @@ import type {
   UpsertPartialObject,
   UpsertResult,
 } from "liwi-store";
+import { mapConcurrently } from "./mapConcurrently.ts";
 
 /**
  * `changed`: documents written elsewhere (another process), re-read by key; a key
@@ -44,6 +45,9 @@ export type Listener<Model> = (action: Actions<Model>) => unknown;
 export type ChangedKeysListener<KeyValue extends AllowedKeyValue> = (
   keys: KeyValue[],
 ) => unknown;
+
+/** Round trips done at once by a bulk write, well below the pool size of a database client. */
+const BULK_CONCURRENCY = 20;
 
 const getActionKeys = <Model, KeyValue extends AllowedKeyValue>(
   action: Actions<Model>,
@@ -299,6 +303,47 @@ export default class SubscribeStore<
     return inserted;
   }
 
+  /**
+   * One command when the wrapped store implements it, else an insert per object. On
+   * failure, the objects found stored are emitted before rejecting.
+   */
+  async insertMany(objects: ModelInsertType[]): Promise<Model[]> {
+    const inserted: Model[] = [];
+    try {
+      if (this.store.insertMany) {
+        inserted.push(...(await this.store.insertMany(objects)));
+      } else {
+        for (const object of objects) {
+          inserted.push(await this.store.insertOne(object));
+        }
+      }
+    } catch (error: unknown) {
+      if (this.store.insertMany && this.hasListeners()) {
+        inserted.push(...(await this.findStored(objects)));
+      }
+      throw error;
+    } finally {
+      if (inserted.length > 0) {
+        this.emitWritten({ type: "inserted", next: inserted });
+      }
+    }
+    return inserted;
+  }
+
+  /** Nothing when it can not be read, as in a transaction aborted by the failure. */
+  private async findStored(objects: ModelInsertType[]): Promise<Model[]> {
+    const keys = objects
+      .map((object) => (object as Partial<Model>)[this.keyPath])
+      .filter((key) => key !== undefined);
+    try {
+      return await this.store.findAll({
+        [this.keyPath]: { $in: keys },
+      } as Criteria<Model>);
+    } catch {
+      return [];
+    }
+  }
+
   async replaceOne<
     Options extends AllowNotFoundOptions | undefined = undefined,
   >(
@@ -429,8 +474,9 @@ export default class SubscribeStore<
   /**
    * Without listeners, one command on the wrapped store. With listeners, the keys
    * matching `criteria` are read first, then each document is updated on its own
-   * (re-checking `criteria`) so that every change carries its true `prev`: N + 1
-   * round trips. A document inserted after the keys were read is not updated.
+   * (re-checking `criteria`) so that every change carries its true `prev`: a few
+   * round trips per document, 20 documents at a time. A document inserted after the
+   * keys were read is not updated.
    */
   async partialUpdateMany(
     criteria: Criteria<Model>,
@@ -446,7 +492,7 @@ export default class SubscribeStore<
     const changes: [Model, Model][] = [];
 
     try {
-      for (const key of keys) {
+      await mapConcurrently(keys, BULK_CONCURRENCY, async (key) => {
         const result = await this.partialUpdateByKeyAndGetResult(
           key,
           partialUpdate,
@@ -454,7 +500,7 @@ export default class SubscribeStore<
           options,
         );
         if (result?.next) changes.push([result.prev, result.next]);
-      }
+      });
     } finally {
       if (changes.length > 0) this.emitWritten({ type: "updated", changes });
     }
@@ -479,8 +525,8 @@ export default class SubscribeStore<
    * Without listeners, one command on the wrapped store. With listeners and a store
    * implementing `deleteByKeyWithInfo`, the keys matching `criteria` are read first,
    * then each document is deleted on its own (re-checking `criteria`), so that the
-   * emitted documents are exactly the deleted ones: N + 1 round trips. A document
-   * inserted after the keys were read is not deleted.
+   * emitted documents are exactly the deleted ones: a round trip per document, 20 at
+   * a time. A document inserted after the keys were read is not deleted.
    */
   async deleteMany(criteria: Criteria<Model>): Promise<void> {
     if (!this.hasListeners()) {
@@ -488,7 +534,8 @@ export default class SubscribeStore<
       return;
     }
 
-    if (!this.store.deleteByKeyWithInfo) {
+    const { store } = this;
+    if (!store.deleteByKeyWithInfo) {
       const cursor = await this.store.cursor(criteria);
       const prev: Model[] = await cursor.toArray();
       await this.store.deleteMany(criteria);
@@ -500,10 +547,10 @@ export default class SubscribeStore<
     const prev: Model[] = [];
 
     try {
-      for (const key of keys) {
-        const result = await this.store.deleteByKeyWithInfo(key, criteria);
+      await mapConcurrently(keys, BULK_CONCURRENCY, async (key) => {
+        const result = await store.deleteByKeyWithInfo?.(key, criteria);
         if (result) prev.push(result.prev);
-      }
+      });
     } finally {
       if (prev.length > 0) this.emitWritten({ type: "deleted", prev });
     }

@@ -934,6 +934,56 @@ for (const backend of backends) {
         });
       });
 
+      describe("insertMany", () => {
+        it("inserts with the generated fields", async () => {
+          const store = createStore();
+
+          const inserted = await store.insertMany([
+            { label: "a", done: false },
+            { _id: "2", label: "b", done: true },
+          ]);
+
+          assert.equal(typeof inserted[0]!._id, "string");
+          assert.ok(
+            inserted.every(({ created, updated }) => created && updated),
+          );
+          assert.deepEqual(await store.findAll({}, { label: 1 }), inserted);
+          assert.deepEqual(await store.insertMany([]), []);
+        });
+
+        it("stops at the first failure, and emits what is inserted", async () => {
+          const subscribeStore = createMongoSubscribeStore(createStore());
+          await subscribeStore.insertOne({ _id: "2", label: "x", done: false });
+          const received: Changes<string, Task[]>[] = [];
+          const subscription = subscribeStore
+            .createQueryCollection<Task, never>({
+              criteria: { label: { $ne: "x" } },
+            })
+            .fetchAndSubscribe((error, changes) => {
+              if (error) throw error;
+              received.push(changes);
+            });
+          await subscription;
+          received.length = 0;
+
+          await getDuplicateKeyError(
+            subscribeStore.insertMany(
+              ["1", "2", "3"].map((_id) => ({ _id, label: "a", done: false })),
+            ),
+          );
+          subscription.stop();
+
+          assert.equal(await subscribeStore.count(), 2);
+          assert.equal(received.length, 1);
+          const [change] = received[0]!;
+          assert.equal(change!.type, "inserted");
+          assert.deepEqual(
+            change!.type === "inserted" && change!.result.map(({ _id }) => _id),
+            ["1"],
+          );
+        });
+      });
+
       describe("transactions", () => {
         const createTask = (_id: string, label = "a") => ({
           _id,

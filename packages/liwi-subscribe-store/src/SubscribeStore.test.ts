@@ -795,3 +795,66 @@ describe("SubscribeStore in a transaction", () => {
     ]);
   });
 });
+
+describe("SubscribeStore insertMany", () => {
+  const other: TestModel = { _id: "2", label: "other", created, updated };
+
+  it("emits the inserted documents at once", async () => {
+    const { subscribeStore, actions } = createSubscribeStore({
+      insertMany: (objects) => Promise.resolve(objects),
+    });
+
+    assert.deepEqual(await subscribeStore.insertMany([stored, other]), [
+      stored,
+      other,
+    ]);
+    assert.deepEqual(actions, [{ type: "inserted", next: [stored, other] }]);
+  });
+
+  it("emits nothing for an empty list", async () => {
+    const { subscribeStore, actions } = createSubscribeStore({
+      insertMany: (objects) => Promise.resolve(objects),
+    });
+
+    await subscribeStore.insertMany([]);
+    assert.deepEqual(actions, []);
+  });
+
+  it("emits what is stored before rethrowing a failure", async () => {
+    const error = new Error("duplicate");
+    const criterias: unknown[] = [];
+    const { subscribeStore, actions } = createSubscribeStore({
+      insertMany: () => Promise.reject(error),
+      findAll: (criteria) => {
+        criterias.push(criteria);
+        return Promise.resolve([stored]);
+      },
+    });
+
+    await assert.rejects(subscribeStore.insertMany([stored, other]), error);
+    assert.deepEqual(criterias, [{ _id: { $in: ["1", "2"] } }]);
+    assert.deepEqual(actions, [{ type: "inserted", next: [stored] }]);
+  });
+
+  it("rejects with the insert error when what is stored can not be read", async () => {
+    const error = new Error("duplicate");
+    const { subscribeStore, actions } = createSubscribeStore({
+      insertMany: () => Promise.reject(error),
+      findAll: () => Promise.reject(new Error("aborted")),
+    });
+
+    await assert.rejects(subscribeStore.insertMany([stored]), error);
+    assert.deepEqual(actions, []);
+  });
+
+  it("inserts one by one over a store without insertMany", async () => {
+    const error = new Error("duplicate");
+    const { subscribeStore, actions } = createSubscribeStore({
+      insertOne: (object) =>
+        object._id === "2" ? Promise.reject(error) : Promise.resolve(object),
+    });
+
+    await assert.rejects(subscribeStore.insertMany([stored, other]), error);
+    assert.deepEqual(actions, [{ type: "inserted", next: [stored] }]);
+  });
+});

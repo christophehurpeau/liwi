@@ -101,7 +101,7 @@ type Actions<Model> =
 
 See [Writes with info](../liwi-store#writes-with-info) for the `…WithInfo` contract.
 
-For `partialUpdateMany` and `deleteMany`, the emitted documents are exactly the ones written: a document that stopped matching `criteria` after the keys were read is left alone and not emitted, and a document inserted after the keys were read is not written. This costs one round trip per document instead of a single command.
+For `partialUpdateMany` and `deleteMany`, the emitted documents are exactly the ones written: a document that stopped matching `criteria` after the keys were read is left alone and not emitted, and a document inserted after the keys were read is not written. This costs a few round trips per document, 20 documents at a time, instead of a single command.
 
 ### Without listeners
 
@@ -115,7 +115,7 @@ Writes made in a [transaction](../liwi-mongo#transactions) are emitted after its
 
 - A write on a key that does not exist emits nothing. `partialUpdateByKey`, `partialUpdateOne`, `replaceOne` and `replaceSeveral` throw [`NotFoundError`](../liwi-store#errors), or resolve `undefined` with [`allowNotFound`](../liwi-store#missing-documents); `deleteByKey` and `deleteOne` resolve.
 - When a concurrent delete lands between a partial update and its read-back, the update was applied but there is no `next`: nothing is emitted (the delete emits its own `deleted` action) and `partialUpdateByKey` / `partialUpdateOne` throw `DeletedAfterUpdateError`, a subclass of `NotFoundError` (or resolve `undefined` with `allowNotFound`). `partialUpdateMany` skips that document.
-- `replaceSeveral`, `partialUpdateMany` and `deleteMany` emit the writes that succeeded before rethrowing the first failure, so listeners stay in sync with what was written.
+- `insertMany`, `replaceSeveral`, `partialUpdateMany` and `deleteMany` emit the writes that succeeded before rethrowing the first failure, so listeners stay in sync with what was written.
 
 ### `updated`
 
