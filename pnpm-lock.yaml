@@ -56,7 +56,7 @@ importers:
         version: link:../modules
       alp-node:
         specifier: 12.0.0
-        version: 12.0.0(router-segments@13.0.0)
+        version: 12.0.0(router-segments@14.0.0)
       liwi-mongo:
         specifier: workspace:*
         version: link:../../packages/liwi-mongo
@@ -70,8 +70,8 @@ importers:
         specifier: 18.3.0
         version: 18.3.0
       router-segments:
-        specifier: 13.0.0
-        version: 13.0.0
+        specifier: 14.0.0
+        version: 14.0.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3099,8 +3099,8 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
-  path-to-regexp@9.0.0:
-    resolution: {integrity: sha512-kfo5HIFCfEH24bcHSWEFIfrwiCsm/DXR+j1fc0696VIdWkICdAcKH2LxRClvz5HQcG4iCQpb4qBZ7pttGPG/dA==}
+  path-to-regexp@9.0.1:
+    resolution: {integrity: sha512-chr6hUVY0v3a2i2VfLvSNuMYXG31fKOc/eTay7y1JqemLvtnHhCY7l6VoF83Q6OZOHajiEOD+P68nn5myU0R7g==}
 
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
@@ -3221,9 +3221,9 @@ packages:
     engines: {node: '>=22.22.0', npm: '>=10.9.3'}
     hasBin: true
 
-  router-segments@13.0.0:
-    resolution: {integrity: sha512-6eECZXAIc+2sQDxeO2hhdWod4Q4TyhFL2+piknxrxD7M9gb7XbYvYE20Q0V9yZd5Ai/KOSOnuXRtC+8ME/9UHA==}
-    engines: {node: ^22.23.4 || ^24.22.1 || >=26.13.0}
+  router-segments@14.0.0:
+    resolution: {integrity: sha512-nYGPnt/EDAfd0beZSf1UF73/EgO42Uqpm8cHIkWgFzxzZeYIYF+Kbsbd0m1WL4vUGLL/ywf1n5x2XhaoOrnJGA==}
+    engines: {node: ^24.24.0 || >=26.15.0}
 
   router@2.2.0:
     resolution: {integrity: sha512-nLTrUKm2UyiL7rlhapu/Zl45FwNgkZGaCpZbIHajDYgwlJCOzLSk+cIPAnsEqV955GjILJnKbdQC1nVPz+gAYQ==}
@@ -4593,7 +4593,7 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  alp-node@12.0.0(router-segments@13.0.0):
+  alp-node@12.0.0(router-segments@14.0.0):
     dependencies:
       '@types/koa': 3.0.6
       '@types/node': 24.10.1
@@ -4605,7 +4605,7 @@ snapshots:
       nightingale-logger: 19.0.0
       object-properties: 11.0.0
     optionalDependencies:
-      router-segments: 13.0.0
+      router-segments: 14.0.0
     transitivePeerDependencies:
       - supports-color
 
@@ -5818,7 +5818,7 @@ snapshots:
 
   path-to-regexp@8.4.2: {}
 
-  path-to-regexp@9.0.0: {}
+  path-to-regexp@9.0.1: {}
 
   pend@1.2.0: {}
 
@@ -5964,10 +5964,10 @@ snapshots:
       '@rollup/rollup-win32-x64-gnu': 5.2.1
       '@rollup/rollup-win32-x64-msvc': 5.2.1
 
-  router-segments@13.0.0:
+  router-segments@14.0.0:
     dependencies:
-      nightingale-logger: 18.3.0
-      path-to-regexp: 9.0.0
+      nightingale-logger: 19.0.0
+      path-to-regexp: 9.0.1
 
   router@2.2.0:
     dependencies:
