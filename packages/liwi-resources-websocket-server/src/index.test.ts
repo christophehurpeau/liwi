@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import type { IncomingMessage, Server } from "node:http";
+import { connect } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 import {
   after,
   afterEach,
@@ -11,6 +12,7 @@ import {
   describe,
   test,
 } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { ResourcesServerService } from "liwi-resources-server";
 import type { ServiceResource } from "liwi-resources-server";
 import { WebSocket } from "ws";
@@ -21,6 +23,19 @@ type SubscribeCallback = (error: Error | null, result: unknown) => void;
 
 const ping = '["do",1,{"resourceName":"posts","operationKey":"ping"}]';
 const pingAck = '["ack",1,null,"pong"]';
+
+interface DeferredUser {
+  promise: Promise<string>;
+  resolve: (user: string) => void;
+}
+
+const createDeferredUser = (): DeferredUser => {
+  let resolve!: DeferredUser["resolve"];
+  const promise = new Promise<string>((_resolve) => {
+    resolve = _resolve;
+  });
+  return { promise, resolve };
+};
 
 describe("createWsServer", () => {
   // the test runner only warns about the errors thrown from a socket callback
@@ -33,6 +48,7 @@ describe("createWsServer", () => {
   let port: number;
   let emitToSubscriber: SubscribeCallback | undefined;
   const clients: WebSocket[] = [];
+  const sockets: Socket[] = [];
 
   const resource = {
     queries: {
@@ -46,14 +62,18 @@ describe("createWsServer", () => {
     operations: { ping: () => "pong" },
   } as unknown as ServiceResource<any, any>;
 
-  const start = (): void => {
+  const start = (
+    getAuthenticatedUser: (
+      request: IncomingMessage,
+    ) => Promise<string | null> | string | null = () => "user",
+  ): void => {
     wsServer = createWsServer(
       httpServer,
       "/ws",
       new ResourcesServerService({
         serviceResources: new Map([["posts", resource]]),
       }),
-      () => "user",
+      getAuthenticatedUser,
     );
   };
 
@@ -80,6 +100,24 @@ describe("createWsServer", () => {
     return String(data);
   };
 
+  const sendRawUpgrade = (path: string): Socket => {
+    const socket = connect(port, "127.0.0.1");
+    sockets.push(socket);
+    socket.on("error", () => {});
+    socket.write(
+      [
+        `GET ${path} HTTP/1.1`,
+        "Host: localhost",
+        "Connection: Upgrade",
+        "Upgrade: websocket",
+        "Sec-WebSocket-Version: 13",
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        "\r\n",
+      ].join("\r\n"),
+    );
+    return socket;
+  };
+
   before(() => {
     process.on("uncaughtException", recordUncaughtError);
     process.on("unhandledRejection", recordUncaughtError);
@@ -102,6 +140,9 @@ describe("createWsServer", () => {
   afterEach(async () => {
     clients.splice(0).forEach((client) => {
       client.terminate();
+    });
+    sockets.splice(0).forEach((socket) => {
+      socket.destroy();
     });
     wsServer.close();
     httpServer.close();
@@ -155,5 +196,47 @@ describe("createWsServer", () => {
       emitToSubscriber!(null, 1n);
     });
     assert.equal(await request(client, ping), pingAck);
+  });
+
+  test("survives an invalid frame sent during the authentication", async () => {
+    const authentication = createDeferredUser();
+    start(() => authentication.promise);
+    const socket = sendRawUpgrade("/ws");
+    await once(httpServer, "upgrade");
+    const unmaskedTextFrame = Buffer.from([0x81, 0x01, 0x78]);
+    socket.write(unmaskedTextFrame);
+    await delay(20);
+
+    authentication.resolve("user");
+    socket.resume();
+    await once(socket, "close");
+
+    assert.equal(await request(await connectClient(), ping), pingAck);
+  });
+
+  test("emits no closed socket when the client leaves during the authentication", async () => {
+    const authentication = createDeferredUser();
+    start(() => authentication.promise);
+    const openStates: boolean[] = [];
+    wsServer.wss.on("connection", (ws) => {
+      openStates.push(ws.readyState === WebSocket.OPEN);
+    });
+    const socket = sendRawUpgrade("/ws");
+    await once(httpServer, "upgrade");
+    socket.resetAndDestroy();
+    await delay(20);
+
+    authentication.resolve("user");
+    await connectClient();
+
+    assert.deepEqual(openStates, [true]);
+  });
+
+  test("accepts an anonymous client by default, even when getAuthenticatedUser throws", async () => {
+    start(() => {
+      throw new Error("Invalid cookie");
+    });
+
+    assert.equal(await request(await connectClient(), ping), pingAck);
   });
 });

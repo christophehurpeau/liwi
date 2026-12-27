@@ -193,29 +193,51 @@ export const createWsServer = <AuthenticatedUser>(
     });
   }, 60 * 1000);
 
+  const resolveAuthenticatedUser = async (
+    request: http.IncomingMessage,
+  ): Promise<AuthenticatedUser | null> => {
+    try {
+      return await getAuthenticatedUser(request);
+    } catch (error: unknown) {
+      logger.warn("getAuthenticatedUser threw an error, use null instead.", {
+        error,
+      });
+      return null;
+    }
+  };
+
+  const authenticateAndUpgrade = async (
+    request: http.IncomingMessage,
+    socket: net.Socket,
+    upgradeHead: Buffer,
+  ): Promise<void> => {
+    // before the handshake: no frame is read, and no close is missed, while the
+    // "connection" listeners are not attached yet
+    const authenticatedUser = await resolveAuthenticatedUser(request);
+    wss.handleUpgrade(request, socket, upgradeHead, (ws) => {
+      wss.emit("connection", ws, authenticatedUser);
+    });
+  };
+
   const handleUpgrade = (
     request: http.IncomingMessage,
     socket: net.Socket,
     upgradeHead: Buffer,
   ): void => {
+    // node removes its own listener before emitting "upgrade": without one, a
+    // client resetting the connection throws
+    socket.on("error", (error) => {
+      logger.debug("socket error", { error });
+    });
+
     if (request.url !== path) return;
 
-    const authenticatedUserPromise: Promise<AuthenticatedUser | null> =
-      Promise.resolve(getAuthenticatedUser(request));
-    wss.handleUpgrade(request, socket, upgradeHead, (ws) => {
-      // oxlint-disable-next-line typescript/no-floating-promises
-      authenticatedUserPromise
-        .catch((error: unknown) => {
-          logger.warn(
-            "getAuthenticatedUser threw an error, return null instead.",
-            { error },
-          );
-          return null;
-        })
-        .then((authenticatedUser) => {
-          wss.emit("connection", ws, authenticatedUser);
-        });
-    });
+    authenticateAndUpgrade(request, socket, upgradeHead).catch(
+      (error: unknown) => {
+        logger.error("failed to upgrade", { error });
+        socket.destroy();
+      },
+    );
   };
 
   server.on("upgrade", handleUpgrade);

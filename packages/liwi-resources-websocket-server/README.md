@@ -54,7 +54,7 @@ process.on("SIGTERM", cleanup);
 - `server` — the `http.Server` to attach to; upgrades on other paths are ignored, so it coexists with other websocket servers.
 - `path` — exact request path handled (e.g. `/ws`).
 - `resourcesServerService` — the registered resources.
-- `getAuthenticatedUser(request)` — returns the user (or a promise, or `null`) for the upgrade request; it is passed to every query and operation as `loggedInUser`. If it throws, the connection proceeds with `null`.
+- `getAuthenticatedUser(request)` — returns the user (or a promise, or `null`) for the upgrade request; it is passed to every query and operation as `loggedInUser`. It resolves before the handshake completes. If it throws, the user is `null`.
 
 Returns `{ wss, close }`. `close()` shuts the server down, terminates open clients, removes the `upgrade` listener and clears the ping interval.
 
