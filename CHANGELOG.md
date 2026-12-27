@@ -3,6 +3,33 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **liwi-mongo:** a failed first connection no longer exits the process. It is logged, rejects the operations waiting for it, and the next operation tries again. To keep refusing to start without a database, await connection.getConnection() at startup. connect() and connectionFailed are removed.
+
+### Features
+
+* **liwi-mongo:** accept a uri and driver options, retry a failed connection
+* **liwi-mongo:** add insertMany and speed up bulk writes
+* **liwi-mongo:** add transactions
+* **liwi-mongo:** detect concurrent writes with versioned stores
+* **liwi-resources-server:** add an observer for metrics
+* **liwi-resources-server:** validate params with Standard Schema
+* **liwi-resources-websocket-client:** detect lost connections and time out
+* **liwi-resources-websocket-server:** add maxSubscriptions, rateLimit and maxBufferedAmount options
+* mark all the tasks of the todo example as complete
+
+### Bug Fixes
+
+* **deps:** update dependency bufferutil to ^4.3.0 ([#849](https://github.com/christophehurpeau/liwi/issues/849))
+* **deps:** update dependency utf-8-validate to ^6.2.0 ([#851](https://github.com/christophehurpeau/liwi/issues/851))
+* **liwi-mongo:** refetch a limited query when a held document moves in its order
+* **liwi-resources-server:** log unexpected errors of async operations
+* **react-liwi:** keep a subscribed resource in sync
+* **react-liwi:** keep the sort and limit of a collection when applying changes
+
 ## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
 
 ### Features

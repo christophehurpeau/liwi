@@ -3,6 +3,28 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **liwi-mongo:** a failed first connection no longer exits the process. It is logged, rejects the operations waiting for it, and the next operation tries again. To keep refusing to start without a database, await connection.getConnection() at startup. connect() and connectionFailed are removed.
+
+### Features
+
+* **liwi-mongo:** accept a uri and driver options, retry a failed connection
+* **liwi-mongo:** add insertMany and speed up bulk writes
+* **liwi-mongo:** add transactions
+* **liwi-mongo:** detect concurrent writes with versioned stores
+* **liwi-resources-server:** add an observer for metrics
+
+### Bug Fixes
+
+* **liwi-mongo:** refetch a limited query when a held document moves in its order
+
+Version bump for dependency: liwi-store
+Version bump for dependency: liwi-subscribe-store
+
+
 ## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES

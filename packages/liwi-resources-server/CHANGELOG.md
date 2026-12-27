@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### Features
+
+* **liwi-resources-server:** add an observer for metrics
+* **liwi-resources-server:** validate params with Standard Schema
+* **liwi-resources-websocket-client:** detect lost connections and time out
+* **liwi-resources-websocket-server:** add maxSubscriptions, rateLimit and maxBufferedAmount options
+
+### Bug Fixes
+
+* **liwi-resources-server:** log unexpected errors of async operations
+
+Version bump for dependency: liwi-resources
+Version bump for dependency: liwi-store
+
+
 ## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
 
 ### Bug Fixes

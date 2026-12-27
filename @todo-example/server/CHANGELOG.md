@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **liwi-mongo:** a failed first connection no longer exits the process. It is logged, rejects the operations waiting for it, and the next operation tries again. To keep refusing to start without a database, await connection.getConnection() at startup. connect() and connectionFailed are removed.
+
+### Features
+
+* **liwi-mongo:** accept a uri and driver options, retry a failed connection
+* **liwi-resources-server:** validate params with Standard Schema
+* **liwi-resources-websocket-server:** add maxSubscriptions, rateLimit and maxBufferedAmount options
+* mark all the tasks of the todo example as complete
+
+Version bump for dependency: @todo-example/modules
+Version bump for dependency: liwi-mongo
+Version bump for dependency: liwi-resources-server
+Version bump for dependency: liwi-resources-websocket-server
+
+
 ## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
 
 Version bump for dependency: liwi-resources-server

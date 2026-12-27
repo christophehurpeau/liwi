@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### Features
+
+* **liwi-resources-websocket-server:** add maxSubscriptions, rateLimit and maxBufferedAmount options
+
+### Bug Fixes
+
+* **deps:** update dependency bufferutil to ^4.3.0 ([#849](https://github.com/christophehurpeau/liwi/issues/849))
+* **deps:** update dependency utf-8-validate to ^6.2.0 ([#851](https://github.com/christophehurpeau/liwi/issues/851))
+
+Version bump for dependency: liwi-resources-server
+Version bump for dependency: liwi-store
+Version bump for dependency: liwi-resources-client
+Version bump for dependency: liwi-resources-websocket-client-node
+
+
 ## [16.1.0](https://github.com/christophehurpeau/liwi/compare/v16.0.0...v16.1.0) (2026-12-27)
 
 ### Features

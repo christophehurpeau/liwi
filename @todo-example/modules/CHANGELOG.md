@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [17.0.0](https://github.com/christophehurpeau/liwi/compare/v16.1.0...v17.0.0) (2026-12-27)
+
+### Features
+
+* mark all the tasks of the todo example as complete
+
+Version bump for dependency: liwi-mongo
+Version bump for dependency: liwi-resources-client
+
+
 ## [16.0.0](https://github.com/christophehurpeau/liwi/compare/v15.4.0...v16.0.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES

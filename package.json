@@ -1,6 +1,6 @@
 {
   "name": "liwi-monorepo",
-  "version": "16.1.0",
+  "version": "17.0.0",
   "private": true,
   "description": "db abstraction",
   "homepage": "https://github.com/christophehurpeau/liwi",
