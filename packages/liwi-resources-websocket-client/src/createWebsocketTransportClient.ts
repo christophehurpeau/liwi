@@ -38,9 +38,15 @@ interface Subscription<
 
 export type WebsocketTransportClientOptions = Omit<
   SimpleWebsocketClientOptions,
-  "onMessage" | "url"
+  "onMessage" | "sendPing" | "url"
 > &
-  Partial<Pick<SimpleWebsocketClientOptions, "url">>;
+  Partial<Pick<SimpleWebsocketClientOptions, "url">> & {
+    /**
+     * Rejects a query or an operation the server has not answered in time (ms).
+     * It may still run: only its answer is given up. Waits forever by default.
+     */
+    ackTimeout?: number;
+  };
 
 type PromiseExecutor<T> = (
   resolve: (value: PromiseLike<T> | T) => void,
@@ -109,6 +115,7 @@ const createSafeError = (error: AckError): ResourcesServerError => {
 
 export default function createResourcesWebsocketClient({
   url,
+  ackTimeout,
   ...options
 }: WebsocketTransportClientOptions): TransportClient {
   let currentId = 1;
@@ -170,6 +177,11 @@ export default function createResourcesWebsocketClient({
         handler(id, error, result);
       }
     },
+    sendPing: () => {
+      // even an error is an answer: a server older than `ping` sends one
+      // oxlint-disable-next-line no-use-before-define -- called once connected
+      sendWithAck("ping", null).catch(() => {});
+    },
   });
 
   const sendMessage = <T extends keyof ToServerMessages>(
@@ -198,6 +210,25 @@ export default function createResourcesWebsocketClient({
         },
       });
       sendMessage(type, id, message);
+    });
+  };
+
+  const sendWithAckTimeout = <T extends keyof ToServerMessages>(
+    type: T,
+    message: ToServerMessages[T][0],
+  ): Promise<ToServerMessages[T][1]> => {
+    if (!ackTimeout) return sendWithAck(type, message);
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        const error = new Error(`No answer from the server in ${ackTimeout}ms`);
+        error.name = "TimeoutError";
+        reject(error);
+      }, ackTimeout);
+      sendWithAck(type, message)
+        .finally(() => {
+          clearTimeout(timeout);
+        })
+        .then(resolve, reject);
     });
   };
 
@@ -304,7 +335,7 @@ export default function createResourcesWebsocketClient({
   wsClient.listenStateChange((newState) => {
     logger.info("newState", { newState });
     if (newState === "connected") {
-      resourcesClient.send = sendWithAck as TransportClient["send"];
+      resourcesClient.send = sendWithAckTimeout as TransportClient["send"];
       subscriptions.forEach(sendSubscription);
     } else {
       resourcesClient.send = sendThrowNotConnected;

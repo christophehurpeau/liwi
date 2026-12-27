@@ -386,6 +386,21 @@ describe("createMessageHandler", () => {
     );
   });
 
+  test("ping resolves", async () => {
+    const { messageHandler } = createMessageHandler(
+      buildService({}),
+      null,
+      false,
+    );
+    assert.equal(
+      await messageHandler(
+        { id: 1, type: "ping", payload: null },
+        noopCallback,
+      ),
+      undefined,
+    );
+  });
+
   test("rejects unknown message types with INVALID_MESSAGE_TYPE", async () => {
     const { messageHandler } = createMessageHandler(
       buildService({}),

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { ConnectionStates } from "liwi-resources-client";
 import createSimpleWebsocketClient from "./createSimpleWebsocketClient.ts";
@@ -262,6 +263,31 @@ describe("createSimpleWebsocketClient", () => {
     });
   });
 
+  test("connect() after close() listens to the visibility again", async () => {
+    const { WebSocketImplementation, instances, lastInstance } =
+      createFakeWebSocket();
+    const { visibilitySource, setHidden } =
+      createControlledVisibilitySource(false);
+    const client = createSimpleWebsocketClient({
+      url: "ws://localhost:3000/ws",
+      webSocketImplementation: WebSocketImplementation,
+      visibilitySource,
+      ...immediateReconnectionOptions,
+      onMessage: noop,
+    });
+    client.connect();
+    client.close();
+    client.connect();
+
+    setHidden(true);
+    lastInstance().emitClose({ code: 1006 });
+    setHidden(false);
+    await waitForReconnect();
+
+    assert.equal(instances.length, 3);
+    client.close();
+  });
+
   describe("connection failures", () => {
     test("surfaces the close code and keeps reconnecting", () => {
       const { WebSocketImplementation, lastInstance } = createFakeWebSocket();
@@ -382,6 +408,146 @@ describe("createSimpleWebsocketClient", () => {
     });
   });
 
+  describe("timeouts", () => {
+    const createClientWithTimeouts = (
+      t: TestContext,
+      options: { timeout?: number; inactivityTimeout?: number } = {},
+    ) => {
+      t.mock.timers.enable({ apis: ["setTimeout"] });
+      const { WebSocketImplementation, instances, lastInstance } =
+        createFakeWebSocket();
+      const failures: ConnectionFailure[] = [];
+      const messages: WebSocketMessageEvent[] = [];
+      const errors: unknown[] = [];
+      const sendPing = t.mock.fn();
+      const client = createSimpleWebsocketClient({
+        url: "ws://localhost:3000/ws",
+        webSocketImplementation: WebSocketImplementation,
+        visibilitySource: false,
+        ...immediateReconnectionOptions,
+        timeout: 100,
+        inactivityTimeout: 1000,
+        ...options,
+        sendPing,
+        onConnectionFailure: (failure) => failures.push(failure),
+        onError: (error) => errors.push(error),
+        onMessage: (message) => messages.push(message),
+      });
+      client.connect();
+      return {
+        client,
+        errors,
+        failures,
+        instances,
+        lastInstance,
+        messages,
+        sendPing,
+        tick: (ms: number) => {
+          t.mock.timers.tick(ms);
+        },
+      };
+    };
+
+    const getDropFailure = (reason: string): ConnectionFailure => ({
+      type: "close",
+      code: 1006,
+      reason,
+      wasClean: false,
+      willReconnect: true,
+    });
+
+    test("retries a connection the server does not accept in time", (t) => {
+      const { client, errors, failures, instances, lastInstance, tick } =
+        createClientWithTimeouts(t);
+      const slowSocket = lastInstance();
+      slowSocket.emitOpen();
+
+      tick(99);
+      assert.deepEqual(failures, []);
+      tick(1);
+      assert.deepEqual(failures, [getDropFailure("connection timeout")]);
+      assert.equal(slowSocket.closeCallCount, 1);
+      tick(10);
+      assert.equal(instances.length, 2);
+
+      // its late events do not touch the new connection
+      slowSocket.emitError();
+      slowSocket.emitClose();
+      slowSocket.emitMessage("connection-ack");
+      assert.equal(client.isConnected(), false);
+      assert.equal(failures.length, 1);
+      assert.deepEqual(errors, []);
+
+      lastInstance().emitMessage("connection-ack");
+      assert.equal(client.isConnected(), true);
+      client.close();
+    });
+
+    test("pings after an inactivity, and keeps an answering connection", (t) => {
+      const { client, failures, lastInstance, sendPing, tick } =
+        createClientWithTimeouts(t);
+      lastInstance().emitMessage("connection-ack");
+
+      tick(900);
+      lastInstance().emitMessage("payload");
+      tick(999);
+      assert.equal(sendPing.mock.callCount(), 0);
+      tick(1);
+      assert.equal(sendPing.mock.callCount(), 1);
+
+      lastInstance().emitMessage("pong");
+      tick(999);
+      assert.deepEqual(failures, []);
+      assert.equal(client.isConnected(), true);
+      tick(1);
+      assert.equal(sendPing.mock.callCount(), 2);
+      client.close();
+    });
+
+    test("reconnects when a ping is not answered", (t) => {
+      const { client, failures, instances, lastInstance, messages, tick } =
+        createClientWithTimeouts(t);
+      const deadSocket = lastInstance();
+      deadSocket.emitMessage("connection-ack");
+
+      tick(1000);
+      tick(100);
+      assert.deepEqual(failures, [getDropFailure("inactivity timeout")]);
+      assert.equal(client.isConnected(), false);
+      tick(10);
+      assert.equal(instances.length, 2);
+
+      deadSocket.emitMessage("late");
+      assert.deepEqual(messages, []);
+      client.close();
+    });
+
+    test("0 disables them", (t) => {
+      const { client, failures, lastInstance, sendPing, tick } =
+        createClientWithTimeouts(t, { timeout: 0, inactivityTimeout: 0 });
+
+      tick(1_000_000);
+      lastInstance().emitMessage("connection-ack");
+      tick(1_000_000);
+
+      assert.deepEqual(failures, []);
+      assert.equal(sendPing.mock.callCount(), 0);
+      client.close();
+    });
+
+    test("close() stops them", (t) => {
+      const { client, failures, lastInstance, sendPing, tick } =
+        createClientWithTimeouts(t);
+      lastInstance().emitMessage("connection-ack");
+
+      client.close();
+      tick(1_000_000);
+
+      assert.deepEqual(failures, []);
+      assert.equal(sendPing.mock.callCount(), 0);
+    });
+  });
+
   describe("messages and state", () => {
     test("connection-ack marks the client connected, other frames reach onMessage", () => {
       const { WebSocketImplementation, lastInstance } = createFakeWebSocket();
@@ -409,6 +575,8 @@ describe("createSimpleWebsocketClient", () => {
     test("stops after reconnectionAttempts", async () => {
       const { WebSocketImplementation, instances, lastInstance } =
         createFakeWebSocket();
+      const states: ConnectionStates[] = [];
+      const willReconnects: boolean[] = [];
 
       const client = createSimpleWebsocketClient({
         url: "ws://localhost:3000/ws",
@@ -416,8 +584,11 @@ describe("createSimpleWebsocketClient", () => {
         visibilitySource: false,
         reconnectionAttempts: 1,
         ...immediateReconnectionOptions,
+        onConnectionFailure: ({ willReconnect }) =>
+          willReconnects.push(willReconnect),
         onMessage: noop,
       });
+      client.listenStateChange((state) => states.push(state));
       client.connect();
 
       lastInstance().emitClose({ code: 1006 });
@@ -427,6 +598,13 @@ describe("createSimpleWebsocketClient", () => {
       lastInstance().emitClose({ code: 1006 });
       await waitForReconnect();
       assert.equal(instances.length, 2);
+      assert.equal(states.at(-1), "closed");
+      assert.deepEqual(willReconnects, [true, false]);
+
+      client.connect();
+      lastInstance().emitClose({ code: 1006 });
+      await waitForReconnect();
+      assert.equal(instances.length, 4, "connect() starts the attempts again");
       client.close();
     });
 

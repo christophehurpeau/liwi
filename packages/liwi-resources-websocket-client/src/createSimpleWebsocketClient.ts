@@ -23,12 +23,25 @@ export type StateChangeListenerCreator = (
 export interface SimpleWebsocketClientOptions {
   url: string;
   protocols?: string[] | string;
+  /**
+   * How long the server has to accept a connection, then to answer a ping, before
+   * the connection is dropped and retried (ms). `0` waits forever.
+   * @default 20000
+   */
   timeout?: number;
   reconnection?: boolean;
   reconnectionDelayMin?: number;
   reconnectionDelayMax?: number;
+  /** Failed attempts in a row before giving up: the state is then `closed`. */
   reconnectionAttempts?: number;
+  /**
+   * A ping is sent after this long without any message, to detect a connection
+   * lost without being closed (ms). `0` sends none.
+   * @default 30000
+   */
   inactivityTimeout?: number;
+  /** Must make the server answer with any message. No ping without it. */
+  sendPing?: () => void;
   webSocketImplementation?: WebSocketConstructorLike;
   thirdWebsocketArgument?: unknown;
   getThirdWebsocketArgument?: () => unknown;
@@ -48,7 +61,15 @@ export interface WebsocketTransport {
 
 type Timeouts = "inactivity" | "maxConnect" | "tryReconnect";
 
+type TimeoutHandle = ReturnType<typeof setTimeout>;
+
 const ABNORMAL_CLOSURE_CODE = 1006;
+
+/** In node, the socket alone keeps the process alive: these timers only watch it. */
+const unrefTimeout = (timeout: TimeoutHandle): TimeoutHandle => {
+  (timeout as { unref?: () => void }).unref?.();
+  return timeout;
+};
 
 const resolveWebSocketImplementation = (
   webSocketImplementation: WebSocketConstructorLike | undefined,
@@ -69,10 +90,13 @@ const resolveWebSocketImplementation = (
 export default function createSimpleWebsocketClient({
   url,
   protocols,
+  timeout = 20 * 1000,
   reconnection = true,
   reconnectionDelayMin = 1000,
   reconnectionDelayMax = 30 * 1000,
   reconnectionAttempts = Infinity,
+  inactivityTimeout = 30 * 1000,
+  sendPing,
   webSocketImplementation,
   thirdWebsocketArgument,
   getThirdWebsocketArgument,
@@ -97,7 +121,7 @@ export default function createSimpleWebsocketClient({
     factor: 1.2,
   });
 
-  const timeouts: Record<Timeouts, ReturnType<typeof setTimeout> | null> = {
+  const timeouts: Record<Timeouts, TimeoutHandle | null> = {
     maxConnect: null,
     tryReconnect: null,
     inactivity: null,
@@ -113,9 +137,9 @@ export default function createSimpleWebsocketClient({
   };
 
   const clearInternalTimeout = (timeoutKey: Timeouts): void => {
-    const timeout = timeouts[timeoutKey];
-    if (timeout) {
-      clearTimeout(timeout);
+    const currentTimeout = timeouts[timeoutKey];
+    if (currentTimeout) {
+      clearTimeout(currentTimeout);
       timeouts[timeoutKey] = null;
     }
   };
@@ -146,10 +170,13 @@ export default function createSimpleWebsocketClient({
       : new WebSocketImplementation(url, protocols);
     ws = webSocket;
     clearInternalTimeout("maxConnect");
+    clearInternalTimeout("inactivity");
     setCurrentState("connecting");
 
     let handshakeStatus: HandshakeStatus | undefined;
     let failureHandled = false;
+    // its late events are not about the current connection anymore
+    let isDropped = false;
 
     listenHandshakeStatus(webSocket, (receivedHandshakeStatus) => {
       handshakeStatus = receivedHandshakeStatus;
@@ -172,12 +199,16 @@ export default function createSimpleWebsocketClient({
     ): void => {
       if (failureHandled) return;
       failureHandled = true;
-      if (currentState === "closed") return;
+      if (ws !== webSocket || currentState === "closed") return;
+      clearInternalTimeout("maxConnect");
+      clearInternalTimeout("inactivity");
 
       const reconnectAfterFailure = tryReconnect;
       const cause = buildFailureCause(closeEvent);
       const willReconnect =
-        reconnectAfterFailure !== undefined && !isUnrecoverableFailure(cause);
+        reconnectAfterFailure !== undefined &&
+        backoff.attempts < reconnectionAttempts &&
+        !isUnrecoverableFailure(cause);
 
       if (onConnectionFailure) {
         onConnectionFailure({ ...cause, willReconnect });
@@ -192,18 +223,52 @@ export default function createSimpleWebsocketClient({
       }
     };
 
-    webSocket.addEventListener("open", (): void => {
-      backoff.reset();
-      clearInternalTimeout("maxConnect");
-    });
+    const dropConnection = (reason: string): void => {
+      isDropped = true;
+      handleConnectionFailure({
+        code: ABNORMAL_CLOSURE_CODE,
+        reason,
+        wasClean: false,
+      });
+      webSocket.close();
+    };
+
+    const watchInactivity = (): void => {
+      if (!sendPing || !inactivityTimeout) return;
+      clearInternalTimeout("inactivity");
+      timeouts.inactivity = unrefTimeout(
+        setTimeout(() => {
+          if (timeout) {
+            timeouts.inactivity = unrefTimeout(
+              setTimeout(() => {
+                dropConnection("inactivity timeout");
+              }, timeout),
+            );
+          }
+          sendPing();
+        }, inactivityTimeout),
+      );
+    };
+
+    if (timeout) {
+      timeouts.maxConnect = unrefTimeout(
+        setTimeout(() => {
+          dropConnection("connection timeout");
+        }, timeout),
+      );
+    }
 
     webSocket.addEventListener("close", (event): void => {
       handleConnectionFailure(event as WebSocketCloseEvent);
     });
 
     webSocket.addEventListener("message", (event): void => {
+      if (isDropped || ws !== webSocket) return;
       const message = event as WebSocketMessageEvent;
+      watchInactivity();
       if (message.data === "connection-ack") {
+        backoff.reset();
+        clearInternalTimeout("maxConnect");
         setCurrentState("connected");
       } else {
         onMessage(message);
@@ -211,6 +276,7 @@ export default function createSimpleWebsocketClient({
     });
 
     webSocket.addEventListener("error", (event): void => {
+      if (isDropped) return;
       if (onError) {
         onError(event);
       } else {
@@ -222,10 +288,6 @@ export default function createSimpleWebsocketClient({
 
   if (reconnection) {
     tryReconnect = () => {
-      if (backoff.attempts >= reconnectionAttempts) {
-        return;
-      }
-
       if (currentState === "reconnect-scheduled") {
         return;
       }
@@ -258,13 +320,20 @@ export default function createSimpleWebsocketClient({
           }
         };
 
-  const unlistenVisibilityChange =
+  const listenVisibilityChange = (): (() => void) | undefined =>
     visibility && visibilityChangeHandler
       ? visibility.listen(visibilityChangeHandler)
       : undefined;
 
+  let unlistenVisibilityChange = listenVisibilityChange();
+
   const wsTransport: WebsocketTransport = {
-    connect,
+    connect() {
+      backoff.reset();
+      // `close()` stopped listening
+      unlistenVisibilityChange ??= listenVisibilityChange();
+      connect();
+    },
 
     close() {
       if (ws) {
@@ -275,6 +344,7 @@ export default function createSimpleWebsocketClient({
       }
       if (unlistenVisibilityChange) {
         unlistenVisibilityChange();
+        unlistenVisibilityChange = undefined;
       }
     },
 

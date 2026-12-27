@@ -256,6 +256,8 @@ export const createMessageHandler = <AuthenticatedUser>(
           }
           return;
         }
+        case "ping":
+          return;
         case "do": {
           try {
             const resource = getResource(message.payload);

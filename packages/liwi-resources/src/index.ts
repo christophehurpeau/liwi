@@ -117,6 +117,8 @@ export interface ToServerSimpleMessages {
   //   undefined
   // >;
   "subscribe:close": Message<ToServerSubscribeClose, undefined>;
+  /** does nothing but being acked: tells the client the connection is alive */
+  ping: Message<null, undefined>;
 }
 
 export interface ToServerSubscribeMessages<
@@ -153,6 +155,10 @@ export type ToServerMessage = {
   | {
       type: "subscribe:close";
       payload: ToServerSimpleMessages["subscribe:close"][0];
+    }
+  | {
+      type: "ping";
+      payload: ToServerSimpleMessages["ping"][0];
     }
   | {
       type: "subscribe";

@@ -71,22 +71,25 @@ For SSR, swap `createFn` for [`createVoidTransportClient`](../liwi-resources-voi
 
 `WebsocketTransportClientOptions`:
 
-| Option                      | Default                      | Description                                                                                                                    |
-| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `url`                       | `ws[s]://<location.host>/ws` | Websocket endpoint. Required where there is no `globalThis.location`, which throws otherwise                                   |
-| `protocols`                 | —                            | Websocket sub-protocols                                                                                                        |
-| `reconnection`              | `true`                       | Reconnect automatically when the socket drops                                                                                  |
-| `reconnectionDelayMin`      | `1000`                       | Initial reconnection delay (ms)                                                                                                |
-| `reconnectionDelayMax`      | `30000`                      | Upper bound for the reconnection delay (ms), backoff factor 1.2                                                                |
-| `reconnectionAttempts`      | `Infinity`                   | Max reconnection attempts before giving up                                                                                     |
-| `webSocketImplementation`   | `globalThis.WebSocket`       | `WebSocket` constructor to use. Resolved at each `connect()`; throws when neither is available                                 |
-| `thirdWebsocketArgument`    | —                            | Third `WebSocket` constructor argument (react-native)                                                                          |
-| `getThirdWebsocketArgument` | —                            | Same, computed per connection attempt. Wins over `thirdWebsocketArgument`; use it so a refreshed token reaches every reconnect |
-| `visibilitySource`          | auto-detected                | Page-visibility capability. `false` disables it; when none is available the client reconnects immediately rather than waiting  |
-| `onError`                   | logs to `console.error`      | Called with the raw websocket error event                                                                                      |
-| `onConnectionFailure`       | —                            | Called once per failed connection with the cause and whether a reconnection follows                                            |
+| Option                      | Default                      | Description                                                                                                                                 |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                       | `ws[s]://<location.host>/ws` | Websocket endpoint. Required where there is no `globalThis.location`, which throws otherwise                                                |
+| `protocols`                 | —                            | Websocket sub-protocols                                                                                                                     |
+| `reconnection`              | `true`                       | Reconnect automatically when the socket drops                                                                                               |
+| `reconnectionDelayMin`      | `1000`                       | Initial reconnection delay (ms)                                                                                                             |
+| `reconnectionDelayMax`      | `30000`                      | Upper bound for the reconnection delay (ms), backoff factor 1.2                                                                             |
+| `reconnectionAttempts`      | `Infinity`                   | Max failed attempts in a row before giving up: the state is then `closed`, like after `close()`; `connect()` starts again                   |
+| `timeout`                   | `20000`                      | How long the server has to accept a connection, then to answer a ping, before the connection is dropped and retried (ms). `0` waits forever |
+| `inactivityTimeout`         | `30000`                      | Send a ping after this long without any message (ms). `0` sends none                                                                        |
+| `ackTimeout`                | —                            | Reject a query or an operation not answered in time with a `TimeoutError` (ms). It may still run on the server: only its answer is given up |
+| `webSocketImplementation`   | `globalThis.WebSocket`       | `WebSocket` constructor to use. Resolved at each `connect()`; throws when neither is available                                              |
+| `thirdWebsocketArgument`    | —                            | Third `WebSocket` constructor argument (react-native)                                                                                       |
+| `getThirdWebsocketArgument` | —                            | Same, computed per connection attempt. Wins over `thirdWebsocketArgument`; use it so a refreshed token reaches every reconnect              |
+| `visibilitySource`          | auto-detected                | Page-visibility capability. `false` disables it; when none is available the client reconnects immediately rather than waiting               |
+| `onError`                   | logs to `console.error`      | Called with the raw websocket error event                                                                                                   |
+| `onConnectionFailure`       | —                            | Called once per failed connection with the cause and whether a reconnection follows                                                         |
 
-`timeout` and `inactivityTimeout` are accepted by the type but currently unused.
+A network can drop without closing the socket, which then never reports anything: the ping is what notices it, within `inactivityTimeout + timeout`. The connection is dropped like any other lost one: pending acks reject, the client reconnects and re-sends its subscriptions. Such a failure is reported as a `close` with code `1006` and the reason `inactivity timeout` (or `connection timeout`).
 
 ## Connection failures
 

@@ -335,4 +335,47 @@ describe("createWebsocketTransportClient reconnection", () => {
 
     client.close();
   });
+
+  test("a ping answered by an error keeps the connection", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { client, lastInstance, instances } = createConnectedClient();
+
+    t.mock.timers.tick(30_000);
+    const [type, id] = getSentMessages(lastInstance()).at(-1)!;
+    assert.equal(type, "ping");
+    assert.equal(typeof id, "number");
+    ackLastMessage(lastInstance(), {
+      code: "INVALID_MESSAGE_TYPE",
+      message: "Invalid message type",
+    });
+    t.mock.timers.tick(29_000);
+
+    assert.equal(instances.length, 1);
+    client.close();
+  });
+
+  test("ackTimeout rejects an operation which is not answered", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { WebSocketImplementation, lastInstance } = createFakeWebSocket();
+    const client = createWebsocketTransportClient({
+      url: "ws://localhost:3000/ws",
+      webSocketImplementation: WebSocketImplementation,
+      visibilitySource: false,
+      ackTimeout: 100,
+    });
+    client.connect();
+    lastInstance().emitMessage("connection-ack");
+
+    const answered = client.send("fetch", fetchPayload);
+    ackLastMessage(lastInstance());
+    assert.equal(await answered, null);
+    const ignored = client.send("fetch", fetchPayload);
+    t.mock.timers.tick(100);
+
+    await assert.rejects(ignored, { name: "TimeoutError" });
+    assert.doesNotThrow(() => {
+      ackLastMessage(lastInstance());
+    });
+    client.close();
+  });
 });
