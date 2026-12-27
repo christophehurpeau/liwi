@@ -58,7 +58,17 @@ process.on("SIGTERM", cleanup);
 - `options.requireAuthenticatedUser` — answers 401 to the upgrade when there is no user. Default `false`: anonymous connections are accepted, and each resource checks `loggedInUser`. Enable it when no resource is public.
 - `options.maxPayload` — largest accepted message in bytes; a larger one closes the connection. Default: 100 MiB, the default of `ws`. Set it to the largest message your clients send.
 
-Returns `{ wss, close }`. `close()` shuts the server down, terminates open clients, removes the `upgrade` listener and clears the ping interval.
+Returns `{ wss, close, closeUserConnections }`.
+
+- `close()` shuts the server down, terminates open clients, removes the `upgrade` listener and clears the ping interval.
+- `closeUserConnections(isConcernedUser)` terminates the connections whose user, as resolved by `getAuthenticatedUser`, matches the predicate. Connections still authenticating are included; anonymous ones never match.
+
+```ts
+await revokeSessions(userId);
+wss.closeUserConnections((user) => user.id === userId);
+```
+
+Revoke first: clients reconnect on their own, and only `getAuthenticatedUser` can then refuse them (with `requireAuthenticatedUser`) or treat them as anonymous. Only the connections of the current process are closed: with several instances, call it on each. An operation already running is not interrupted, and its ack is lost.
 
 ## Behaviour
 

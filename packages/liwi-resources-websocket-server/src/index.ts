@@ -25,9 +25,20 @@ interface ExtendedWebSocket extends WebSocket {
   isAlive: boolean;
 }
 
-export interface ResourcesWebsocketServer {
+type IsConcernedUser<AuthenticatedUser> = (
+  authenticatedUser: NonNullable<AuthenticatedUser>,
+) => boolean;
+
+export interface ResourcesWebsocketServer<AuthenticatedUser = unknown> {
   wss: WebSocketServer;
   close: () => void;
+  /**
+   * Terminates the connections of this server whose user matches, including the
+   * ones still authenticating. Anonymous connections never match.
+   */
+  closeUserConnections: (
+    isConcernedUser: IsConcernedUser<AuthenticatedUser>,
+  ) => void;
 }
 
 export interface CreateWsServerOptions {
@@ -64,11 +75,19 @@ export const createWsServer = <AuthenticatedUser>(
   resourcesServerService: ResourcesServerService,
   getAuthenticatedUser: GetAuthenticatedUser<AuthenticatedUser>,
   { maxPayload, requireAuthenticatedUser = false }: CreateWsServerOptions = {},
-): ResourcesWebsocketServer => {
+): ResourcesWebsocketServer<AuthenticatedUser> => {
   const wss = new WebSocketServer({
     noServer: true,
     ...(maxPayload === undefined ? {} : { maxPayload }),
   });
+  const authenticatedUsers = new WeakMap<
+    WebSocket,
+    NonNullable<AuthenticatedUser>
+  >();
+  /** for each upgrade being authenticated, the closes requested meanwhile */
+  const closesDuringAuthentication = new Set<
+    IsConcernedUser<AuthenticatedUser>[]
+  >();
 
   wss.on(
     "connection",
@@ -238,14 +257,30 @@ export const createWsServer = <AuthenticatedUser>(
     socket: net.Socket,
     upgradeHead: Buffer,
   ): Promise<void> => {
+    const requestedCloses: IsConcernedUser<AuthenticatedUser>[] = [];
+    closesDuringAuthentication.add(requestedCloses);
     // before the handshake: no frame is read, and no close is missed, while the
     // "connection" listeners are not attached yet
     const authenticatedUser = await resolveAuthenticatedUser(request);
+    closesDuringAuthentication.delete(requestedCloses);
     if (requireAuthenticatedUser && authenticatedUser == null) {
       refuseUpgrade(socket, "401 Unauthorized");
       return;
     }
+    // the user may have been resolved from what the close just revoked
+    if (
+      authenticatedUser != null &&
+      requestedCloses.some((isConcernedUser) =>
+        isConcernedUser(authenticatedUser),
+      )
+    ) {
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(request, socket, upgradeHead, (ws) => {
+      if (authenticatedUser != null) {
+        authenticatedUsers.set(ws, authenticatedUser);
+      }
       wss.emit("connection", ws, authenticatedUser);
     });
   };
@@ -286,6 +321,20 @@ export const createWsServer = <AuthenticatedUser>(
       }
       server.removeListener("upgrade", handleUpgrade);
       clearInterval(interval);
+    },
+    closeUserConnections(isConcernedUser): void {
+      for (const requestedCloses of closesDuringAuthentication) {
+        requestedCloses.push(isConcernedUser);
+      }
+      for (const ws of wss.clients) {
+        const authenticatedUser = authenticatedUsers.get(ws);
+        if (
+          authenticatedUser !== undefined &&
+          isConcernedUser(authenticatedUser)
+        ) {
+          ws.terminate();
+        }
+      }
     },
   };
 };
