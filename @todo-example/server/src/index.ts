@@ -19,6 +19,12 @@ const wss = createWsServer(
   "/ws",
   resourcesServerService,
   () => undefined,
+  {
+    maxPayload: 1024 * 1024,
+    maxSubscriptions: 100,
+    rateLimit: { maxMessages: 200, intervalMs: 10_000 },
+    maxBufferedAmount: 16 * 1024 * 1024,
+  },
 );
 
 const cleanup = (): void => {

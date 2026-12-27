@@ -16,6 +16,10 @@ import {
 import { Logger } from "nightingale-logger";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
+import type { RateLimitOptions } from "./createRateLimiter.ts";
+import { createRateLimiter } from "./createRateLimiter.ts";
+
+export type { RateLimitOptions } from "./createRateLimiter.ts";
 
 type GetAuthenticatedUser<AuthenticatedUser> = (
   request: http.IncomingMessage,
@@ -52,6 +56,25 @@ export interface CreateWsServerOptions {
    * @default false
    */
   requireAuthenticatedUser?: boolean;
+  /**
+   * Subscriptions a connection can have open at once; one more is refused with
+   * `TOO_MANY_SUBSCRIPTIONS`.
+   * @default unlimited
+   */
+  maxSubscriptions?: number;
+  /**
+   * Queries, operations and subscriptions a connection can send; one more is
+   * refused with `TOO_MANY_REQUESTS`. A client opens all its subscriptions again
+   * when it reconnects: `maxMessages` must cover them.
+   * @default unlimited
+   */
+  rateLimit?: RateLimitOptions;
+  /**
+   * Bytes waiting to be sent to a client reading slower than it is sent to. Past
+   * it, its connection is terminated: it reconnects and fetches the current state.
+   * @default unlimited
+   */
+  maxBufferedAmount?: number;
 }
 
 const logger = new Logger("liwi:resources-websocket-server");
@@ -74,7 +97,13 @@ export const createWsServer = <AuthenticatedUser>(
   path: string,
   resourcesServerService: ResourcesServerService,
   getAuthenticatedUser: GetAuthenticatedUser<AuthenticatedUser>,
-  { maxPayload, requireAuthenticatedUser = false }: CreateWsServerOptions = {},
+  {
+    maxPayload,
+    requireAuthenticatedUser = false,
+    maxSubscriptions,
+    rateLimit,
+    maxBufferedAmount = Infinity,
+  }: CreateWsServerOptions = {},
 ): ResourcesWebsocketServer<AuthenticatedUser> => {
   const wss = new WebSocketServer({
     noServer: true,
@@ -93,6 +122,9 @@ export const createWsServer = <AuthenticatedUser>(
     "connection",
     (ws: ExtendedWebSocket, authenticatedUser: AuthenticatedUser | null) => {
       ws.isAlive = true;
+      const isRequestAccepted = rateLimit
+        ? createRateLimiter(rateLimit)
+        : () => true;
 
       const sendMessage = (
         type: ToClientMessage[0],
@@ -103,6 +135,12 @@ export const createWsServer = <AuthenticatedUser>(
         if (!id) throw new Error("Invalid id");
         logger.debug("sendMessage", { type, id, error, result });
         ws.send(encode([type, id, error, result]));
+        if (ws.bufferedAmount > maxBufferedAmount) {
+          logger.warn("client too slow, connection terminated", {
+            bufferedAmount: ws.bufferedAmount,
+          });
+          ws.terminate();
+        }
       };
 
       const createSafeError = (error: Error): AckError => {
@@ -150,12 +188,20 @@ export const createWsServer = <AuthenticatedUser>(
         resourcesServerService,
         authenticatedUser,
         true,
+        { maxSubscriptions },
       );
 
       const handleDecodedMessage = async (
         message: ToServerMessage,
       ): Promise<void> => {
         try {
+          // refusing `subscribe:close` would leave the subscription open
+          if (message.type !== "subscribe:close" && !isRequestAccepted()) {
+            throw new ResourcesServerError(
+              "TOO_MANY_REQUESTS",
+              "Too many requests",
+            );
+          }
           const result = await messageHandler(message, sendSubscriptionMessage);
           if (message.id != null) {
             sendAck(message.id, null, result as ExtendedJsonValue);

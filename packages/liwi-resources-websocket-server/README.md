@@ -57,6 +57,20 @@ process.on("SIGTERM", cleanup);
 - `getAuthenticatedUser(request)` — returns the user (or a promise, or `null`) for the upgrade request; it is passed to every query and operation as `loggedInUser`. It resolves before the handshake completes. If it throws, the user is `null`.
 - `options.requireAuthenticatedUser` — answers 401 to the upgrade when there is no user. Default `false`: anonymous connections are accepted, and each resource checks `loggedInUser`. Enable it when no resource is public.
 - `options.maxPayload` — largest accepted message in bytes; a larger one closes the connection. Default: 100 MiB, the default of `ws`. Set it to the largest message your clients send.
+- `options.maxSubscriptions` — subscriptions a connection can have open at once. One more is refused with `TOO_MANY_SUBSCRIPTIONS`. Unlimited by default.
+- `options.rateLimit` — `{ maxMessages, intervalMs }`: requests a connection can send at once, and per interval on average. One more is not run and is answered `TOO_MANY_REQUESTS`. Unlimited by default. A client opens all its subscriptions again when it reconnects, so `maxMessages` must cover them. The limit is per connection: limit the connections themselves in front of the server.
+- `options.maxBufferedAmount` — bytes waiting for a client which reads slower than it is sent to. Past it the connection is terminated, so that it does not fill the memory of the server; the client reconnects and fetches the current state. Unlimited by default. Set it well above your largest result.
+
+The limits are off by default, since the right values depend on the app. For a server open to the internet, start from:
+
+```ts
+createWsServer(server, "/ws", resourcesServerService, getAuthenticatedUser, {
+  maxPayload: 1024 * 1024,
+  maxSubscriptions: 100,
+  rateLimit: { maxMessages: 200, intervalMs: 10_000 },
+  maxBufferedAmount: 16 * 1024 * 1024,
+});
+```
 
 Returns `{ wss, close, closeUserConnections }`.
 

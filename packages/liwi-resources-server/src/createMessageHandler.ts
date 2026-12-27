@@ -24,6 +24,11 @@ export type MessageHandler = (
   subscriptionCallback: SubscriptionCallback,
 ) => Promise<unknown>;
 
+export interface MessageHandlerOptions {
+  /** Subscriptions open at once; one more is refused with `TOO_MANY_SUBSCRIPTIONS`. Unlimited by default. */
+  maxSubscriptions?: number;
+}
+
 export interface SubscriptionAndSubscribeHook {
   subscription: QuerySubscription;
   subscribeHook?: SubscribeHook<any>;
@@ -63,10 +68,12 @@ interface CreatedQuery {
 const isValidSubscriptionId = (subscriptionId: unknown): boolean =>
   typeof subscriptionId === "number" && subscriptionId > 0;
 
+// oxlint-disable-next-line max-params
 export const createMessageHandler = <AuthenticatedUser>(
   resourcesServerService: ResourcesServerService,
   authenticatedUser: AuthenticatedUser | null,
   allowSubscriptions: boolean,
+  { maxSubscriptions = Infinity }: MessageHandlerOptions = {},
 ): {
   messageHandler: MessageHandler;
   close: () => void;
@@ -146,6 +153,12 @@ export const createMessageHandler = <AuthenticatedUser>(
       const error = "Already have a watcher for this id. Cannot add a new one";
       logger.warn(error, { subscriptionId, key: payload.key });
       throw new ResourcesServerError("ALREADY_HAVE_WATCHER", error);
+    }
+    if (openedSubscriptions.size >= maxSubscriptions) {
+      throw new ResourcesServerError(
+        "TOO_MANY_SUBSCRIPTIONS",
+        `Too many subscriptions, the limit is ${maxSubscriptions}`,
+      );
     }
 
     const subscription = query[type]((error: Error | null, result: any) => {

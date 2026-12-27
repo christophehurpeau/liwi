@@ -28,6 +28,7 @@ export type {
   StandardSchemaResult,
 } from "./StandardSchema.ts";
 export type {
+  MessageHandlerOptions,
   SubscriptionAndSubscribeHook,
   SubscriptionCallback,
 } from "./createMessageHandler.ts";

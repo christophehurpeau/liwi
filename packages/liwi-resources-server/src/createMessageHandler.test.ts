@@ -618,6 +618,38 @@ describe("createMessageHandler", () => {
       assert.equal(query.subscription.stopped, true);
     });
 
+    test("maxSubscriptions refuses one more, until one is closed", async () => {
+      const { messageHandler } = createMessageHandler(
+        buildService({ query: createFakeQuery(null) }),
+        null,
+        true,
+        { maxSubscriptions: 1 },
+      );
+      const subscribe = (subscriptionId: number): Promise<unknown> =>
+        messageHandler(
+          {
+            id: subscriptionId,
+            type: "subscribe",
+            payload: {
+              resourceName: "posts",
+              key: "queryAll",
+              params: undefined,
+              subscriptionId,
+            },
+          },
+          noopCallback,
+        );
+
+      await subscribe(1);
+      await assert.rejects(subscribe(2), { code: "TOO_MANY_SUBSCRIPTIONS" });
+
+      await messageHandler(
+        { id: 3, type: "subscribe:close", payload: { subscriptionId: 1 } },
+        noopCallback,
+      );
+      await subscribe(2);
+    });
+
     test("subscribe:close on an unknown subscription is a no-op (no throw)", async () => {
       const { messageHandler } = createMessageHandler(
         buildService({}),

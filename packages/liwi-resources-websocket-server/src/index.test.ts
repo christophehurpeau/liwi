@@ -50,7 +50,7 @@ describe("createWsServer", () => {
   let wsServer: ResourcesWebsocketServer<string>;
   let port: number;
   let emitToSubscriber: SubscribeCallback | undefined;
-  let stoppedSubscriptions = 0;
+  let subscriptionStops = { count: 0 };
   const clients: WebSocket[] = [];
   const sockets: Socket[] = [];
 
@@ -59,9 +59,11 @@ describe("createWsServer", () => {
       queryAll: () => ({
         subscribe: (callback: SubscribeCallback) => {
           emitToSubscriber = callback;
+          // a client terminated after a test may still be closing in the next one
+          const stops = subscriptionStops;
           return Object.assign(Promise.resolve(), {
             stop: () => {
-              stoppedSubscriptions++;
+              stops.count++;
             },
           });
         },
@@ -143,7 +145,7 @@ describe("createWsServer", () => {
   beforeEach(async () => {
     uncaughtErrors = [];
     emitToSubscriber = undefined;
-    stoppedSubscriptions = 0;
+    subscriptionStops = { count: 0 };
     httpServer = createServer();
     httpServer.listen(0, "127.0.0.1");
     await once(httpServer, "listening");
@@ -292,7 +294,7 @@ describe("createWsServer", () => {
 
     await Promise.all(aliceCloses);
     assert.deepEqual(testedUsers, ["alice", "alice", "bob"]);
-    assert.equal(stoppedSubscriptions, 1);
+    assert.equal(subscriptionStops.count, 1);
     assert.equal(await request(bobClient, ping), pingAck);
     assert.equal(await request(anonymousClient, ping), pingAck);
   });
@@ -341,6 +343,58 @@ describe("createWsServer", () => {
 
     const [code] = await once(client, "close");
     assert.equal(code, 1009);
+  });
+
+  test("maxSubscriptions refuses one more subscription", async () => {
+    start(() => "user", { maxSubscriptions: 1 });
+    const client = await connectClient();
+    const subscribe = (id: number): Promise<string> =>
+      request(
+        client,
+        `["subscribe",${id},{"resourceName":"posts","key":"queryAll","subscriptionId":${id}}]`,
+      );
+
+    assert.doesNotMatch(await subscribe(1), /TOO_MANY_SUBSCRIPTIONS/);
+    assert.match(await subscribe(2), /TOO_MANY_SUBSCRIPTIONS/);
+  });
+
+  test("rateLimit refuses a request too many, but not subscribe:close", async () => {
+    start(() => "user", { rateLimit: { maxMessages: 2, intervalMs: 60_000 } });
+    const client = await connectClient();
+    await request(
+      client,
+      '["subscribe",1,{"resourceName":"posts","key":"queryAll","subscriptionId":1}]',
+    );
+    assert.equal(await request(client, ping), pingAck);
+
+    assert.match(await request(client, ping), /TOO_MANY_REQUESTS/);
+    await request(client, '["subscribe:close",3,{"subscriptionId":1}]');
+    assert.equal(subscriptionStops.count, 1);
+
+    // each connection has its own limit
+    assert.equal(await request(await connectClient(), ping), pingAck);
+  });
+
+  test("maxBufferedAmount terminates a client which stopped reading", async () => {
+    start(() => "user", { maxBufferedAmount: 1024 * 1024 });
+    const client = await connectClient();
+    await request(
+      client,
+      '["subscribe",1,{"resourceName":"posts","key":"queryAll","subscriptionId":1}]',
+    );
+    const [serverSocket] = wsServer.wss.clients;
+    const closed = once(serverSocket!, "close");
+    client.pause();
+
+    const message = "x".repeat(1024 * 1024);
+    for (let i = 0; i < 50 && subscriptionStops.count === 0; i++) {
+      emitToSubscriber!(null, message);
+      await delay(1);
+    }
+
+    await closed;
+    assert.equal(subscriptionStops.count, 1);
+    assert.equal(await request(await connectClient(), ping), pingAck);
   });
 
   test("answers 404 on another path and closes the socket", async () => {
