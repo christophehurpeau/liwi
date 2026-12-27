@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, mock, test } from "node:test";
 import { ResourcesServerError } from "liwi-resources";
+import { Logger } from "nightingale-logger";
 import type { ResourcesServerService } from "./ResourcesServerService.ts";
 import type { ServiceResource } from "./ServiceResource.ts";
 import { createMessageHandler } from "./createMessageHandler.ts";
@@ -154,6 +155,44 @@ describe("createMessageHandler", () => {
     assert.equal(result, "op-result");
     assert.deepEqual(received, { x: 1 });
   });
+
+  for (const [name, operation] of [
+    [
+      "sync",
+      () => {
+        throw new Error("boom");
+      },
+    ],
+    ["async", () => Promise.reject(new Error("boom"))],
+  ] as const) {
+    test(`do logs an unexpected ${name} failure`, async (t) => {
+      const logError = t.mock.method(Logger.prototype, "error", () => {});
+      const { messageHandler } = createMessageHandler(
+        buildService({ operation }),
+        null,
+        false,
+      );
+
+      await assert.rejects(
+        messageHandler(
+          {
+            id: 1,
+            type: "do",
+            payload: {
+              resourceName: "posts",
+              operationKey: "doThing",
+              params: undefined,
+            },
+          },
+          noopCallback,
+        ),
+        /boom/,
+      );
+
+      assert.equal(logError.mock.callCount(), 1);
+      assert.equal(logError.mock.calls[0]!.arguments[0], "do");
+    });
+  }
 
   test("do rejects with OPERATION_NOT_FOUND for an unknown operation", async () => {
     const { messageHandler } = createMessageHandler(

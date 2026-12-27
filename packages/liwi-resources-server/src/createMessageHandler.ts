@@ -247,7 +247,8 @@ export const createMessageHandler = <AuthenticatedUser>(
               );
             }
 
-            return operation(params, authenticatedUser);
+            // awaited here so that an async failure is logged below
+            return await operation(params, authenticatedUser);
           } catch (error) {
             logUnexpectedError(error, message.type, message.payload);
             throw error;
