@@ -2,6 +2,11 @@
   db abstraction
 </h1>
 
+<p align="center">
+  <a href="https://github.com/christophehurpeau/liwi/actions/workflows/reviewtools.yml"><img src="https://reviewtools.chapplications.com/api/badges/github/christophehurpeau/liwi/coverage.svg?project=liwi" alt="coverage"></a>
+  <a href="https://github.com/christophehurpeau/liwi/actions/workflows/reviewtools.yml"><img src="https://reviewtools.chapplications.com/api/badges/github/christophehurpeau/liwi/size.svg?project=liwi" alt="bundle size"></a>
+</p>
+
 <h3>📦 Packages</h3>
 
 This repository is a monorepo using workspaces.
