@@ -234,7 +234,7 @@ describe("applyCollectionChanges", () => {
     });
 
     describe("limit", () => {
-      test("slices the collection accounting for inserted count", () => {
+      test("keeps every item while the limit is not exceeded", () => {
         const changes: Changes<string, Item[]> = [
           { type: "inserted", result: [item("3", "c", 0)] },
         ];
@@ -249,7 +249,19 @@ describe("applyCollectionChanges", () => {
           makeMeta(2),
           queryInfo,
         );
-        // limit - inserted.length = 3 - 1 = 2 retained
+        assert.deepEqual(
+          state?.map((i) => i.age),
+          [0, 1, 2],
+        );
+      });
+
+      test("drops the items pushed past the limit", () => {
+        const { state } = applyCollectionChanges(
+          [item("1", "a", 1), item("2", "b", 2)],
+          [{ type: "inserted", result: [item("3", "c", 0)] }],
+          makeMeta(2),
+          { keyPath, sort: { age: 1 }, limit: 2 },
+        );
         assert.deepEqual(
           state?.map((i) => i.age),
           [0, 1],
@@ -289,6 +301,32 @@ describe("applyCollectionChanges", () => {
       );
       assert.deepEqual(state, [item("1", "updated"), item("2", "b")]);
       assert.equal(meta.total, 2);
+    });
+
+    test("sorts again when an update changes the sorted field", () => {
+      const { state } = applyCollectionChanges(
+        [item("1", "a", 1), item("2", "b", 2), item("3", "c", 3)],
+        [{ type: "updated", result: [item("1", "a", 10)] }],
+        makeMeta(3),
+        { keyPath, sort: { age: 1 } },
+      );
+      assert.deepEqual(
+        state?.map((i) => i._id),
+        ["2", "3", "1"],
+      );
+    });
+
+    test("keeps the order when the sorted field is not in the items", () => {
+      const { state } = applyCollectionChanges(
+        [item("2", "b"), item("1", "a")],
+        [{ type: "updated", result: [item("2", "updated")] }],
+        makeMeta(2),
+        { keyPath, sort: { rank: 1 } },
+      );
+      assert.deepEqual(
+        state?.map((i) => i._id),
+        ["2", "1"],
+      );
     });
 
     test("ignores updates for unknown keys", () => {

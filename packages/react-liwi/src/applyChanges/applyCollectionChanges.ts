@@ -47,7 +47,7 @@ const applyCollectionChange = <Value>(
 
       if (!queryInfo.limit) return newCollection;
 
-      return newCollection.slice(0, queryInfo.limit - change.result.length);
+      return newCollection.slice(0, queryInfo.limit);
     }
 
     case "deleted": {
@@ -69,7 +69,9 @@ const applyCollectionChange = <Value>(
         if (index === -1) return;
         newState[index] = newObject;
       });
-      return newState;
+      return queryInfo.sort
+        ? sortCollection(newState, queryInfo.sort)
+        : newState;
     }
 
     default:
