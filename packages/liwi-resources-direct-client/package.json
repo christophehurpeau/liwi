@@ -50,7 +50,7 @@
     "nightingale-logger": "^19.0.1"
   },
   "devDependencies": {
-    "@pob/rollup-esbuild": "13.0.0",
+    "@pob/rollup-esbuild": "13.1.0",
     "@types/backo2": "1.0.4",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"

@@ -52,7 +52,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@pob/rollup-esbuild": "13.0.0",
+    "@pob/rollup-esbuild": "13.1.0",
     "@types/ws": "8.18.2",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"

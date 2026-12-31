@@ -145,7 +145,7 @@ describe(
     });
 
     describe("bulk writes with a concurrent write between the key read and the writes", () => {
-      // runs `inject` right before the first per-document write, after the keys were read
+      // runs `inject` once, after the keys were read and before any per-document write
       const subscribeInjecting = (
         inject: () => Promise<unknown>,
       ): {
@@ -154,11 +154,11 @@ describe(
         >;
         emitted: Actions<Item>[];
       } => {
-        let isInjected = false;
+        let injection: Promise<unknown> | undefined;
+        // documents are written concurrently: all of them wait for the same injection
         const injectOnce = async (): Promise<void> => {
-          if (isInjected) return;
-          isInjected = true;
-          await inject();
+          injection ??= inject();
+          await injection;
         };
         const injectingStore: MongoStore<Item> = Object.assign(
           Object.create(mongoStore) as MongoStore<Item>,
