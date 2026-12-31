@@ -43,7 +43,7 @@
     "liwi-mongo": "workspace:*",
     "liwi-resources-server": "workspace:*",
     "liwi-resources-websocket-server": "workspace:*",
-    "nightingale-app-console": "18.3.0",
+    "nightingale-app-console": "19.0.1",
     "router-segments": "14.0.0",
     "zod": "4.6.7"
   },
