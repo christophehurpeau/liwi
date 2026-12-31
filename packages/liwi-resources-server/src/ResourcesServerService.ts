@@ -23,11 +23,11 @@ export class ResourcesServerService {
     serviceResources,
     observer,
   }: // cursorResources = new Map(),
-  {
-    serviceResources: Map<string, ServiceResource<any, any>>;
-    observer?: ResourcesServerObserver;
-    // cursorResources: Map<string, CursorResource<any, any, any>>;
-  }) {
+    {
+      serviceResources: Map<string, ServiceResource<any, any>>;
+      observer?: ResourcesServerObserver;
+      // cursorResources: Map<string, CursorResource<any, any, any>>;
+    }) {
     this.serviceResources = serviceResources;
     this.observer = observer;
     // this.cursorResources = cursorResources;
