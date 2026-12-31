@@ -49,7 +49,7 @@
   "dependencies": {
     "extended-json": "workspace:*",
     "liwi-resources-server": "workspace:*",
-    "nightingale-logger": "^19.0.0"
+    "nightingale-logger": "^19.0.1"
   },
   "devDependencies": {
     "@pob/rollup-esbuild": "13.0.0",
