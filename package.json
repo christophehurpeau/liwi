@@ -39,7 +39,7 @@
     "@pob/eslint-config": "69.2.0",
     "@pob/eslint-config-typescript-react": "70.2.0",
     "@pob/rollup-esbuild": "13.0.0",
-    "@pob/root": "31.2.0",
+    "@pob/root": "31.3.0",
     "@reviewtools/cli": "0.3.0",
     "eslint": "10.17.0",
     "pnpm-dedup": "4.0.0",
