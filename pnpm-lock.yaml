@@ -61,8 +61,8 @@ importers:
         specifier: workspace:*
         version: link:../modules
       alp-node:
-        specifier: 12.0.0
-        version: 12.0.0(router-segments@15.0.0)
+        specifier: 13.0.0
+        version: 13.0.0(router-segments@15.0.0)
       liwi-mongo:
         specifier: workspace:*
         version: link:../../packages/liwi-mongo
@@ -1902,11 +1902,11 @@ packages:
   ajv@6.15.1:
     resolution: {integrity: sha512-mKs4JNcB+u0Oc33E0AWfBgLCy4SCWKhJHBgpwxem9SwAR4x7AOPWdz/3qhAOQdyNMDMgyE6TttQD7uacwzYj3w==}
 
-  alp-node@12.0.0:
-    resolution: {integrity: sha512-8eFPPnpXW3pJ5CGVya+NOua7UFhXnsvzz+vY3eDr6btf+/gOImD2GqZR4R7QOQSZO86lUVSpnYJPPUX+ObbTIw==}
+  alp-node@13.0.0:
+    resolution: {integrity: sha512-ArdTSlgP3X+wetCR4zcFZJbi2NUoGJSP7JxIN1DAm2zVB8V0N9FMTXHVuWzk/0C70Z2BwAqGUI5EYlhJBXgsbw==}
     engines: {node: ^24.24.0 || >=26.15.0}
     peerDependencies:
-      router-segments: ^14.0.0
+      router-segments: ^15.0.0
     peerDependenciesMeta:
       router-segments:
         optional: true
@@ -2245,8 +2245,8 @@ packages:
     resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
     engines: {node: '>=20.19.0'}
 
-  error-html@0.6.1:
-    resolution: {integrity: sha512-JgE0B7uI0pMAIWAtjgCn7oExhXNf+ewyNa24CbaY3/r1uNBtSwgU5lY1AhvaN98bJZRUhdbCEtu9Qpc7+MgW5A==}
+  error-html@0.7.1:
+    resolution: {integrity: sha512-tMndSilR5rnttTvBYTj38lOIBPSIdESLeySe+MUBtFz+sddc+CEgYb8a7ichHp4tk1Sg+RheyTkxCLLK371e+w==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
   errorstacks@2.4.2:
@@ -2989,8 +2989,8 @@ packages:
     resolution: {integrity: sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ==}
     engines: {node: '>= 0.4'}
 
-  object-properties@11.0.0:
-    resolution: {integrity: sha512-xexrlLnteL+z3lcKI26RIw1Ma3ksFUu7ul2emGl9HntKHhp6Vu3Rdx4BHDnYxCx/hQfwDUTTNPpmLFsL9GPaGQ==}
+  object-properties@12.0.0:
+    resolution: {integrity: sha512-ubeSeSvKpWvMXBtuctXiJWK8J39at8O6r2NBrxTa3VUPuhLH8SDNkW/w9e5RxAo98nosjvgbzG1Hee8SAiKvLg==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
   on-finished@2.4.2:
@@ -4544,17 +4544,17 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  alp-node@12.0.0(router-segments@15.0.0):
+  alp-node@13.0.0(router-segments@15.0.0):
     dependencies:
       '@types/koa': 3.0.6
       '@types/node': 24.10.1
-      error-html: 0.6.1
+      error-html: 0.7.1
       intl-messageformat: 13.0.0
       koa: 3.3.1
       koa-compress: 5.3.0
       koa-static: 5.0.0
       nightingale-logger: 19.0.1
-      object-properties: 11.0.0
+      object-properties: 12.0.0
     optionalDependencies:
       router-segments: 15.0.0
     transitivePeerDependencies:
@@ -4828,7 +4828,7 @@ snapshots:
 
   entities@9.0.0: {}
 
-  error-html@0.6.1:
+  error-html@0.7.1:
     dependencies:
       errorstacks: 2.4.2
       escape-goat: 4.0.0
@@ -5649,7 +5649,7 @@ snapshots:
 
   object-inspect@1.14.0: {}
 
-  object-properties@11.0.0: {}
+  object-properties@12.0.0: {}
 
   on-finished@2.4.2:
     dependencies:
