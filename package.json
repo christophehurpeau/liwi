@@ -40,7 +40,7 @@
     "@pob/eslint-config-typescript-react": "70.3.0",
     "@pob/rollup-esbuild": "13.1.0",
     "@pob/root": "31.5.0",
-    "@reviewtools/cli": "0.4.1",
+    "@reviewtools/cli": "0.5.1",
     "eslint": "10.17.0",
     "pnpm-dedup": "4.0.1",
     "tsrs": "7.1.0",
