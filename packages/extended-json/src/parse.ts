@@ -1,7 +1,10 @@
 import type { ExtendedJsonValue } from "./ExtendedJsonValue.ts";
 
 const regexpStringDate =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}(?:\.\d*)?)Z$/;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d*))?Z$/;
+
+const parseMilliseconds = (fraction: string | undefined): number =>
+  fraction ? Number(fraction.padEnd(3, "0").slice(0, 3)) : 0;
 
 type JsonReviver = <T extends ExtendedJsonValue>(
   key: string,
@@ -14,16 +17,16 @@ const internalReviver: JsonReviver = function internalReviver<
   if (typeof value === "string") {
     const matchDate = regexpStringDate.exec(value);
     if (matchDate) {
-      return new Date(
-        Date.UTC(
-          +matchDate[1]!,
-          +matchDate[2]! - 1,
-          +matchDate[3]!,
-          +matchDate[4]!,
-          +matchDate[5]!,
-          +matchDate[6]!,
-        ),
+      const year = +matchDate[1]!;
+      const date = new Date(0);
+      date.setUTCFullYear(year, +matchDate[2]! - 1, +matchDate[3]!);
+      date.setUTCHours(
+        +matchDate[4]!,
+        +matchDate[5]!,
+        +matchDate[6]!,
+        parseMilliseconds(matchDate[7]),
       );
+      return date;
     }
   }
 
